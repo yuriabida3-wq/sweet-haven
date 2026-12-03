@@ -278,3 +278,39 @@ function playPaymentCelebration() {
 
 function sendWhatsAppFromThankYou() { if (currentOrderWhatsApp) window.open(currentOrderWhatsApp, '_blank'); }
 function closeThankYou() { document.getElementById('thankYouModal').style.display = 'none'; }
+
+(function initProductThemeGlows() {
+  const THEME_GLOW_SHADES = [
+    '255, 128, 171', // Cotton Candy Pink
+    '216, 27, 96',   // Sweet Haven Berry
+    '56, 189, 248',  // Fluffy Sky Blue
+    '192, 132, 252', // Berry Lavender
+    '236, 64, 122',  // Bright Rose
+    '251, 113, 133'  // Strawberry Pink
+  ];
+
+  function applyProductThemeGlows() {
+    const cards = document.querySelectorAll('.product-card');
+    let lastIdx = -1;
+    cards.forEach((card) => {
+      if (card.dataset.themeGlowSet === '1') return;
+      let idx = Math.floor(Math.random() * THEME_GLOW_SHADES.length);
+      if (THEME_GLOW_SHADES.length > 1 && idx === lastIdx) {
+        idx = (idx + 1 + Math.floor(Math.random() * (THEME_GLOW_SHADES.length - 1))) % THEME_GLOW_SHADES.length;
+      }
+      lastIdx = idx;
+      card.style.setProperty('--glow-rgb', THEME_GLOW_SHADES[idx]);
+      card.classList.add('theme-glow');
+      card.dataset.themeGlowSet = '1';
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyProductThemeGlows);
+  } else {
+    applyProductThemeGlows();
+  }
+
+  const observer = new MutationObserver(() => applyProductThemeGlows());
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+})();

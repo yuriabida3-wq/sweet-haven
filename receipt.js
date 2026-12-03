@@ -316,7 +316,7 @@
     ctx.clip();
     if (logoLoaded && logoImg) {
       try {
-        ctx.drawImage(logoImg, logoCx - logoR, logoCy - logoR, logoR * 2, logoR * 2);
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(logoImg, logoCx - logoR, logoCy - logoR, logoR * 2, logoR * 2);
       } catch (_) {
         ctx.fillStyle = '#fce4ec';
         ctx.fillRect(logoCx - logoR, logoCy - logoR, logoR * 2, logoR * 2);
@@ -567,7 +567,7 @@
   }
 
   function canvasToPdfBlob(canvas) {
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.98);
     const b64 = dataUrl.split(',')[1];
     const binStr = atob(b64);
     const imgBytes = new Uint8Array(binStr.length);

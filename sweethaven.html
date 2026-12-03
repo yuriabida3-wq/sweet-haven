@@ -481,14 +481,14 @@ function compressImageFile(file) {
                         else { w = Math.round(w * maxSide / h); h = maxSide; }
                     }
                     canvas.width = w; canvas.height = h;
-                    ctx.clearRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+                    ctx.clearRect(0, 0, w, h); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, 0, w, h);
                     let data = canvas.toDataURL(mime, quality);
                     if (mime === 'image/webp' && !data.startsWith('data:image/webp')) data = canvas.toDataURL('image/jpeg', quality);
                     return data;
                 }
-                let out = encode(520, 0.70, 'image/webp');
-                if (out.length > 27000) out = encode(400, 0.58, 'image/webp');
-                if (out.length > 27000) out = encode(320, 0.50, 'image/jpeg');
+                let out = encode(1200, 0.92, 'image/webp');
+                if (out.length > 72000) out = encode(1000, 0.88, 'image/webp');
+                if (out.length > 88000) out = encode(880, 0.82, 'image/webp');
                 resolve(out);
             };
             img.src = reader.result;
