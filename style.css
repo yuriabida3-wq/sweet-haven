@@ -772,3 +772,12 @@ img, svg, canvas, video { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .product-card.theme-glow { animation: none; }
 }
+
+/* Exact 4:3 frame matching owner HD cropper (no unintended cutoff) */
+.product-img {
+  width: 100%;
+  height: auto !important;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: center;
+}

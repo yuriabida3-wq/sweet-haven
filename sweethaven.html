@@ -49,6 +49,53 @@
         </div>
     </div>
 
+
+<style>
+.crop-overlay { position: fixed; inset: 0; background: rgba(45, 22, 32, 0.72); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 4000; padding: 14px; }
+.crop-overlay.open { display: flex; }
+.crop-card { background: #ffffff; border-radius: 22px; width: 100%; max-width: 460px; max-height: 92vh; overflow-y: auto; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.35); border: 2px solid #ffd6e5; text-align: center; }
+.crop-card h3 { color: #d81b60; margin: 0 0 6px; font-size: 1.25rem; }
+.crop-hint { color: #6e4b59; font-size: 0.82rem; margin: 0 0 12px; }
+.crop-ratio-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+.crop-ratio-btn { padding: 7px 13px; border-radius: 999px; border: 1.5px solid #f48fb1; background: #fff5f8; color: #ad1457; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+.crop-ratio-btn.active { background: #d81b60; color: #ffffff; border-color: #d81b60; }
+.crop-canvas-wrap { position: relative; width: 100%; max-width: 390px; margin: 0 auto; border-radius: 14px; overflow: hidden; border: 2px solid #f06292; background: #fff5f8; }
+#cropCanvas { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; }
+#cropCanvas:active { cursor: grabbing; }
+.crop-controls { margin-top: 12px; display: flex; align-items: center; gap: 10px; justify-content: center; }
+.crop-controls label { font-size: 0.82rem; font-weight: 700; color: #5c2238; }
+#cropZoom { flex: 1; max-width: 210px; accent-color: #d81b60; }
+.crop-meta { font-size: 0.78rem; color: #ad1457; font-weight: 700; margin-top: 8px; }
+.crop-actions { display: flex; gap: 10px; margin-top: 14px; justify-content: center; flex-wrap: wrap; }
+.crop-btn-primary { flex: 1; min-width: 140px; padding: 11px 16px; border: none; border-radius: 14px; background: linear-gradient(135deg, #ff6fa5, #d81b60); color: #fff; font-weight: 700; cursor: pointer; }
+.crop-btn-sec { padding: 11px 14px; border: 1.5px solid #f48fb1; border-radius: 14px; background: #fff; color: #ad1457; font-weight: 700; cursor: pointer; }
+.recrop-mini-btn { margin-top: 8px; padding: 7px 14px; border-radius: 12px; border: 1.5px solid #d81b60; background: #fff5f8; color: #d81b60; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-block; }
+</style>
+<div id="cropModal" class="crop-overlay" role="dialog" aria-modal="true" aria-label="Crop Product Image">
+  <div class="crop-card">
+    <h3>Crop &amp; Frame Photo (HD)</h3>
+    <p class="crop-hint">Drag to position your photo, zoom with the slider, and pick your card shape.</p>
+    <div class="crop-ratio-row">
+      <button type="button" class="crop-ratio-btn active" data-crop-mode="4:3">4:3 Product Card</button>
+      <button type="button" class="crop-ratio-btn" data-crop-mode="1:1">1:1 Square</button>
+      <button type="button" class="crop-ratio-btn" data-crop-mode="full">Full Photo (No Crop)</button>
+    </div>
+    <div class="crop-canvas-wrap">
+      <canvas id="cropCanvas" width="680" height="510"></canvas>
+    </div>
+    <div class="crop-controls">
+      <label for="cropZoom">Zoom</label>
+      <input type="range" id="cropZoom" min="1" max="3" step="0.02" value="1">
+      <button type="button" id="cropResetBtn" class="crop-btn-sec" style="padding:6px 10px;font-size:0.76rem;">Reset</button>
+    </div>
+    <div id="cropMeta" class="crop-meta">HD Output: 1280 x 960 px</div>
+    <div class="crop-actions">
+      <button type="button" id="cropCancelBtn" class="crop-btn-sec">Cancel</button>
+      <button type="button" id="cropApplyBtn" class="crop-btn-primary">Apply Crop (HD)</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const JSONBIN_BIN_ID = '6aac1335ffd5d1605312a216';
 const OWNER_VAULT = {"iter":310000,"salt":"2VN/s+7gal00uqePUPG0hg==","iv":"SH5xa7bSxHjGyOPS","ct":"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"};
@@ -219,27 +266,68 @@ async function deleteCloudRecord(id) {
 
 async function refreshCloudProducts() {
     try {
+        try {
+            const kvRes = await fetch('/api/products');
+            if (kvRes.ok) {
+                const kvData = await kvRes.json();
+                if (kvData && Array.isArray(kvData.products) && kvData.products.length > 0) {
+                    try { localStorage.setItem('sweetHavenProducts', JSON.stringify(kvData.products)); } catch (_) {}
+                    return;
+                }
+            }
+        } catch (_) {}
         const res = await fetch('https://api.jsonbin.io/v3/b/' + JSONBIN_BIN_ID + '/latest', { headers: { 'X-Master-Key': sessionMasterKey } });
         if (!res.ok) return;
         const data = await res.json();
-        if (data.record && Array.isArray(data.record.products)) localStorage.setItem('sweetHavenProducts', JSON.stringify(data.record.products));
+        if (data.record && Array.isArray(data.record.products)) {
+            try { localStorage.setItem('sweetHavenProducts', JSON.stringify(data.record.products)); } catch (_) {}
+        }
     } catch (_) {}
 }
 
 async function saveProductsToCloud(products) {
     if (!sessionMasterKey) { alert('Session locked. Log in again.'); logoutOwner(); return false; }
     const payload = JSON.stringify({ products: products });
-    if (new Blob([payload]).size > 98000) {
-        alert('Total product data is too large for JSONBin free limit (98 KB). Use smaller photos or remove unused products.');
+    const sizeBytes = new Blob([payload]).size;
+    if (sizeBytes > 24 * 1024 * 1024) {
+        alert('Total product data exceeds 24 MB limit.');
         return false;
     }
-    const res = await fetch('https://api.jsonbin.io/v3/b/' + JSONBIN_BIN_ID, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-Master-Key': sessionMasterKey },
-        body: payload
-    });
-    if (!res.ok) { alert('Cloud save failed (' + res.status + ').'); return false; }
-    localStorage.setItem('sweetHavenProducts', JSON.stringify(products));
+
+    let kvOk = false;
+    try {
+        const kvRes = await fetch('/api/products', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: payload
+        });
+        if (kvRes.ok) kvOk = true;
+    } catch (_) {}
+
+    let jbOk = false;
+    let jbStatus = 0;
+    if (sizeBytes <= 98000 || !kvOk) {
+        try {
+            const res = await fetch('https://api.jsonbin.io/v3/b/' + JSONBIN_BIN_ID, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-Master-Key': sessionMasterKey },
+                body: payload
+            });
+            jbStatus = res.status;
+            if (res.ok) jbOk = true;
+        } catch (_) {}
+    }
+
+    if (!kvOk && !jbOk) {
+        if (jbStatus === 403 || jbStatus === 413 || sizeBytes > 98000) {
+            alert('JSONBin free tier rejects bins over 100 KB (current: ' + Math.round(sizeBytes / 1024) + ' KB). Deploy on Cloudflare Pages with KV DB bound for full 25 MB HD storage.');
+        } else {
+            alert('Cloud save failed (' + (jbStatus || 'network') + ').');
+        }
+        return false;
+    }
+
+    try { localStorage.setItem('sweetHavenProducts', JSON.stringify(products)); } catch (_) {}
     return true;
 }
 
@@ -465,46 +553,249 @@ function renderDashboardProducts() {
     }).join('');
 }
 
+let cropRawDataUrl = '';
+const cropState = {
+    img: null,
+    mode: '4:3',
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    dragging: false,
+    startX: 0,
+    startY: 0,
+    startPanX: 0,
+    startPanY: 0
+};
+
+function getCropCanvasDims() {
+    if (cropState.mode === '1:1') return { cw: 600, ch: 600, outW: 1080, outH: 1080 };
+    if (cropState.mode === 'full' && cropState.img) {
+        const nw = cropState.img.naturalWidth || 1280;
+        const nh = cropState.img.naturalHeight || 960;
+        const scale = Math.min(1, 1280 / Math.max(nw, nh));
+        const outW = Math.max(1, Math.round(nw * scale));
+        const outH = Math.max(1, Math.round(nh * scale));
+        const pScale = Math.min(680 / nw, 510 / nh);
+        return { cw: Math.max(1, Math.round(nw * pScale)), ch: Math.max(1, Math.round(nh * pScale)), outW: outW, outH: outH };
+    }
+    return { cw: 680, ch: 510, outW: 1280, outH: 960 };
+}
+
+function drawCropPreview() {
+    const canvas = document.getElementById('cropCanvas');
+    const meta = document.getElementById('cropMeta');
+    if (!canvas || !cropState.img) return;
+    const dims = getCropCanvasDims();
+    if (canvas.width !== dims.cw || canvas.height !== dims.ch) {
+        canvas.width = dims.cw;
+        canvas.height = dims.ch;
+    }
+    const ctx = canvas.getContext('2d');
+    const nw = cropState.img.naturalWidth || cropState.img.width;
+    const nh = cropState.img.naturalHeight || cropState.img.height;
+    ctx.clearRect(0, 0, dims.cw, dims.ch);
+    ctx.fillStyle = '#fff5f8';
+    ctx.fillRect(0, 0, dims.cw, dims.ch);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    if (cropState.mode === 'full') {
+        ctx.drawImage(cropState.img, 0, 0, dims.cw, dims.ch);
+        if (meta) meta.innerText = 'Full HD (No Crop): ' + dims.outW + ' x ' + dims.outH + ' px';
+        return;
+    }
+
+    const baseScale = Math.max(dims.cw / nw, dims.ch / nh);
+    const scale = baseScale * cropState.zoom;
+    const drawW = nw * scale;
+    const drawH = nh * scale;
+    const maxPanX = Math.max(0, (drawW - dims.cw) / 2);
+    const maxPanY = Math.max(0, (drawH - dims.ch) / 2);
+    cropState.panX = Math.max(-maxPanX, Math.min(maxPanX, cropState.panX));
+    cropState.panY = Math.max(-maxPanY, Math.min(maxPanY, cropState.panY));
+
+    const dx = dims.cw / 2 + cropState.panX - drawW / 2;
+    const dy = dims.ch / 2 + cropState.panY - drawH / 2;
+    ctx.drawImage(cropState.img, dx, dy, drawW, drawH);
+
+    // Subtle rule-of-thirds guides
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 1.5;
+    [1 / 3, 2 / 3].forEach(function (f) {
+        ctx.beginPath(); ctx.moveTo(dims.cw * f, 0); ctx.lineTo(dims.cw * f, dims.ch); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, dims.ch * f); ctx.lineTo(dims.cw, dims.ch * f); ctx.stroke();
+    });
+
+    if (meta) meta.innerText = 'HD Output: ' + dims.outW + ' x ' + dims.outH + ' px';
+}
+
+function exportCroppedHdImage() {
+    if (!cropState.img) return '';
+    const dims = getCropCanvasDims();
+    const out = document.createElement('canvas');
+    out.width = dims.outW;
+    out.height = dims.outH;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, dims.outW, dims.outH);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    if (cropState.mode === 'full') {
+        ctx.drawImage(cropState.img, 0, 0, dims.outW, dims.outH);
+    } else {
+        const nw = cropState.img.naturalWidth || cropState.img.width;
+        const nh = cropState.img.naturalHeight || cropState.img.height;
+        const baseScale = Math.max(dims.cw / nw, dims.ch / nh);
+        const scale = baseScale * cropState.zoom;
+        const drawW = nw * scale;
+        const drawH = nh * scale;
+        const dx = dims.cw / 2 + cropState.panX - drawW / 2;
+        const dy = dims.ch / 2 + cropState.panY - drawH / 2;
+        const factor = dims.outW / dims.cw;
+        ctx.drawImage(cropState.img, dx * factor, dy * factor, drawW * factor, drawH * factor);
+    }
+
+    let data = out.toDataURL('image/webp', 0.94);
+    if (!data.startsWith('data:image/webp')) {
+        data = out.toDataURL('image/jpeg', 0.94);
+    }
+    return data;
+}
+
+function openCropperWithDataUrl(dataUrl) {
+    const modal = document.getElementById('cropModal');
+    const zoomEl = document.getElementById('cropZoom');
+    const img = new Image();
+    img.onerror = function () { alert('Could not load image for cropping.'); };
+    img.onload = function () {
+        cropState.img = img;
+        cropState.zoom = 1;
+        cropState.panX = 0;
+        cropState.panY = 0;
+        if (zoomEl) zoomEl.value = '1';
+        drawCropPreview();
+        if (modal) modal.classList.add('open');
+    };
+    img.src = dataUrl;
+}
+
+(function bindCropperEvents() {
+    const canvas = document.getElementById('cropCanvas');
+    const zoomEl = document.getElementById('cropZoom');
+    const resetBtn = document.getElementById('cropResetBtn');
+    const cancelBtn = document.getElementById('cropCancelBtn');
+    const applyBtn = document.getElementById('cropApplyBtn');
+    const modal = document.getElementById('cropModal');
+    if (!canvas) return;
+
+    document.querySelectorAll('[data-crop-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.querySelectorAll('[data-crop-mode]').forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            cropState.mode = btn.getAttribute('data-crop-mode') || '4:3';
+            cropState.zoom = 1;
+            cropState.panX = 0;
+            cropState.panY = 0;
+            if (zoomEl) {
+                zoomEl.value = '1';
+                zoomEl.disabled = cropState.mode === 'full';
+            }
+            drawCropPreview();
+        });
+    });
+
+    if (zoomEl) {
+        zoomEl.addEventListener('input', function () {
+            cropState.zoom = parseFloat(zoomEl.value) || 1;
+            drawCropPreview();
+        });
+    }
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', function () {
+            cropState.zoom = 1;
+            cropState.panX = 0;
+            cropState.panY = 0;
+            if (zoomEl) zoomEl.value = '1';
+            drawCropPreview();
+        });
+    }
+
+    canvas.addEventListener('pointerdown', function (e) {
+        if (cropState.mode === 'full') return;
+        cropState.dragging = true;
+        cropState.startX = e.clientX;
+        cropState.startY = e.clientY;
+        cropState.startPanX = cropState.panX;
+        cropState.startPanY = cropState.panY;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    canvas.addEventListener('pointermove', function (e) {
+        if (!cropState.dragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const factor = rect.width ? (canvas.width / rect.width) : 1;
+        cropState.panX = cropState.startPanX + (e.clientX - cropState.startX) * factor;
+        cropState.panY = cropState.startPanY + (e.clientY - cropState.startY) * factor;
+        drawCropPreview();
+    });
+
+    function stopDrag() { cropState.dragging = false; }
+    canvas.addEventListener('pointerup', stopDrag);
+    canvas.addEventListener('pointercancel', stopDrag);
+
+    if (cancelBtn) {
+        cancelBtn.addEventListener('click', function () {
+            if (modal) modal.classList.remove('open');
+        });
+    }
+
+    if (applyBtn) {
+        applyBtn.addEventListener('click', function () {
+            const hdData = exportCroppedHdImage();
+            if (!hdData) return;
+            base64Image = hdData;
+            const o = document.getElementById('imagePreview');
+            const info = document.getElementById('imageSizeInfo');
+            if (o) { o.src = hdData; o.style.display = 'block'; }
+            const dims = getCropCanvasDims();
+            const kb = Math.round((hdData.length * 0.75) / 1024);
+            if (info) info.innerText = 'HD Cropped Ready: ' + dims.outW + 'x' + dims.outH + ' (' + kb + ' KB)';
+            let rc = document.getElementById('recropBtn');
+            if (!rc && info && info.parentNode) {
+                rc = document.createElement('button');
+                rc.type = 'button';
+                rc.id = 'recropBtn';
+                rc.className = 'recrop-mini-btn';
+                rc.innerText = 'Adjust Crop';
+                rc.addEventListener('click', function () {
+                    if (cropRawDataUrl) openCropperWithDataUrl(cropRawDataUrl);
+                });
+                info.parentNode.insertBefore(rc, info.nextSibling);
+            }
+            if (rc) rc.style.display = 'inline-block';
+            if (modal) modal.classList.remove('open');
+        });
+    }
+})();
+
 function compressImageFile(file) {
     return new Promise(function(resolve, reject) {
         const reader = new FileReader();
         reader.onerror = function() { reject(new Error('Could not read image')); };
-        reader.onload = function() {
-            const img = new Image();
-            img.onerror = function() { reject(new Error('Invalid image file')); };
-            img.onload = function() {
-                const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-                function encode(maxSide, quality, mime) {
-                    let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-                    if (w > maxSide || h > maxSide) {
-                        if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
-                        else { w = Math.round(w * maxSide / h); h = maxSide; }
-                    }
-                    canvas.width = w; canvas.height = h;
-                    ctx.clearRect(0, 0, w, h); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, 0, w, h);
-                    let data = canvas.toDataURL(mime, quality);
-                    if (mime === 'image/webp' && !data.startsWith('data:image/webp')) data = canvas.toDataURL('image/jpeg', quality);
-                    return data;
-                }
-                let out = encode(1200, 0.92, 'image/webp');
-                if (out.length > 72000) out = encode(1000, 0.88, 'image/webp');
-                if (out.length > 88000) out = encode(880, 0.82, 'image/webp');
-                resolve(out);
-            };
-            img.src = reader.result;
-        };
+        reader.onload = function() { resolve(reader.result); };
         reader.readAsDataURL(file);
     });
 }
 
 async function previewImage(e) {
     const file = e.target.files && e.target.files[0]; if (!file) return;
-    const o = document.getElementById('imagePreview'), info = document.getElementById('imageSizeInfo');
-    if (info) info.innerText = 'Compressing photo...';
+    const info = document.getElementById('imageSizeInfo');
+    if (info) info.innerText = 'Opening HD cropper...';
     try {
-        base64Image = await compressImageFile(file);
-        o.src = base64Image; o.style.display = 'block';
-        if (info) info.innerText = 'Compressed: ' + Math.round(file.size / 1024) + ' KB -> ' + Math.round((base64Image.length * 0.75) / 1024) + ' KB (Ready)';
+        cropRawDataUrl = await compressImageFile(file);
+        openCropperWithDataUrl(cropRawDataUrl);
     } catch (err) {
         if (info) info.innerText = 'Error: ' + err.message;
         base64Image = '';

@@ -33,6 +33,16 @@ function sanitizeImageUrl(url) {
 
 async function loadProductsFromCloud() {
     try {
+        try {
+            const kvRes = await fetch('/api/products');
+            if (kvRes.ok) {
+                const kvData = await kvRes.json();
+                if (kvData && Array.isArray(kvData.products) && kvData.products.length > 0) {
+                    try { localStorage.setItem('sweetHavenProducts', JSON.stringify(kvData.products)); } catch (_) {}
+                    return kvData.products;
+                }
+            }
+        } catch (_) {}
         const res = await fetch('https://api.jsonbin.io/v3/b/' + JSONBIN_BIN_ID + '/latest', {
             headers: { 'X-Access-Key': JSONBIN_READ_KEY }
         });
@@ -40,7 +50,7 @@ async function loadProductsFromCloud() {
         const data = await res.json();
         let products = (data.record && Array.isArray(data.record.products)) ? data.record.products : [];
         if (products.length === 0) products = defaultProducts;
-        localStorage.setItem('sweetHavenProducts', JSON.stringify(products));
+        try { localStorage.setItem('sweetHavenProducts', JSON.stringify(products)); } catch (_) {}
         return products;
     } catch (e) {
         console.warn('Cloud load failed, using local cache:', e);
