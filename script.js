@@ -687,3 +687,5 @@ async function unlockHallOfFame() {
         stage.classList.add('unlocked');
     }, 680);
 }
+
+window.unlockHallOfFame = unlockHallOfFame;
