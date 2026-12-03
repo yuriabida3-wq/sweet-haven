@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+    <title>Sweet Haven | Track Your Order</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .track-hero {
+            background: linear-gradient(135deg, #ff80ab 0%, #d81b60 100%);
+            color: #fff;
+            text-align: center;
+            padding: 36px 20px 44px;
+            border-bottom-left-radius: 36px;
+            border-bottom-right-radius: 36px;
+        }
+        .track-hero img { width: 86px; height: 86px; margin-bottom: 12px; }
+        .track-hero h1 { font-family: 'Fredoka One', cursive; font-size: clamp(1.7rem, 4vw, 2.4rem); margin-bottom: 6px; }
+        .track-wrap { max-width: 600px; margin: -24px auto 40px; padding: 0 18px; position: relative; z-index: 5; }
+        .track-card {
+            background: #fff;
+            border: 2px solid #ffd6e5;
+            border-radius: 26px;
+            padding: 24px 20px;
+            box-shadow: 0 16px 40px rgba(216, 27, 96, 0.14);
+        }
+        .track-search { display: flex; gap: 8px; margin-bottom: 16px; }
+        .track-search input { text-transform: uppercase; font-weight: 600; }
+        .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 20px 0; }
+        .step-box {
+            background: #fff5f8;
+            border: 2px solid #ffe4ec;
+            border-radius: 14px;
+            padding: 12px 8px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #9ca3af;
+            font-weight: 600;
+        }
+        .step-box.done {
+            background: #fff0f6;
+            border-color: #d81b60;
+            color: #d81b60;
+        }
+        .step-num {
+            display: inline-flex; width: 24px; height: 24px; border-radius: 50%;
+            align-items: center; justify-content: center;
+            background: #ffe4ec; color: #d81b60; font-size: 0.75rem; margin-bottom: 5px;
+        }
+        .step-box.done .step-num { background: #d81b60; color: #fff; }
+        .receipt-rows { border-top: 2px dashed #ffd6e5; padding-top: 12px; margin-top: 12px; }
+        .receipt-row { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; font-size: 0.9rem; border-bottom: 1px solid #fff0f5; }
+        .receipt-row span { color: #6b7280; }
+        .receipt-row strong { color: #1f2937; text-align: right; }
+        .status-pill-lg {
+            display: inline-block; padding: 6px 16px; border-radius: 999px;
+            font-weight: 700; font-size: 0.85rem; margin-top: 6px;
+            background: #fff0f6; color: #d81b60; border: 1.5px solid #ff80ab;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-logo">Sweet Haven</div>
+        <div class="nav-links">
+            <a href="index.html">Menu</a>
+            <a href="booking.html">Book with us</a>
+        </div>
+    </nav>
+
+    <header class="track-hero">
+        <img src="logo3.webp" onerror="this.onerror=null;this.src='logo3.png'" alt="Sweet Haven Logo" width="86" height="86" class="main-logo">
+        <h1>Track Your Order</h1>
+        <p>Enter your Sweet Haven ID (for example, SH-1234 or SHB-1234)</p>
+    </header>
+
+    <main class="track-wrap">
+        <div class="track-card">
+            <form class="track-search" onsubmit="event.preventDefault(); lookupOrder();">
+                <input type="text" id="trackInput" class="form-input" placeholder="e.g., SH-1234" required>
+                <button type="submit" class="btn btn-primary" style="white-space:nowrap;">Track</button>
+            </form>
+
+            <div id="trackMsg" style="text-align:center;color:#6b7280;font-size:0.9rem;"></div>
+            <div id="trackResult" style="display:none;"></div>
+        </div>
+    </main>
+
+    <footer>
+        <p>Sweet Haven · Bungoma Town, Kenya · WhatsApp: 0740503058</p>
+    </footer>
+
+<script src="receipt.js"></script>
+<script>
+function escapeHtml(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const id = new URLSearchParams(window.location.search).get('id');
+    if (id) {
+        document.getElementById('trackInput').value = id.toUpperCase();
+        lookupOrder();
+    }
+});
+
+async function lookupOrder() {
+    const id = document.getElementById('trackInput').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    const msgEl = document.getElementById('trackMsg');
+    const resEl = document.getElementById('trackResult');
+    if (!id) return;
+
+    msgEl.innerText = 'Checking status...';
+    resEl.style.display = 'none';
+
+    let rec = null;
+    try {
+        const res = await fetch('/api/track?id=' + encodeURIComponent(id));
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+            const data = await res.json();
+            if (data.ok && data.record) rec = data.record;
+        }
+    } catch (_) {}
+
+    // Fallback to device localStorage when testing locally
+    if (!rec) {
+        const orders = JSON.parse(localStorage.getItem('sweetHavenOrders')) || [];
+        const bookings = JSON.parse(localStorage.getItem('sweetHavenBookings')) || [];
+        const found = orders.find(o => String(o.id).toUpperCase() === id) || bookings.find(b => String(b.id).toUpperCase() === id);
+        if (found) {
+            rec = {
+                id: found.id,
+                kind: found.pkg ? 'booking' : 'order',
+                item: found.item || found.pkg,
+                flavor: found.flavor || found.flavors || '',
+                qty: found.qty || found.guests || 1,
+                type: found.type || found.zone || '',
+                destination: found.destination || found.venue || '',
+                eventDate: found.eventDate || '',
+                total: found.total || 0,
+                deposit: found.deposit || 0,
+                balance: found.balance || 0,
+                status: found.status || 'Pending',
+                date: found.date || found.createdAt || ''
+            };
+        }
+    }
+
+    if (!rec) {
+        msgEl.innerText = 'No order or booking found for ID "' + id + '". Check your receipt ID and try again.';
+        return;
+    }
+
+    msgEl.innerText = '';
+    if (window.SweetHavenReceipt) { window.SweetHavenReceipt.save(rec); }
+        const isBooking = rec.kind === 'booking';
+    const step = (rec.status === 'Completed') ? 3 : ((rec.status === 'Confirmed' || rec.status === 'Deposit Paid') ? 2 : 1);
+    const labels = isBooking
+        ? ['Booking Received', '50% Deposit Paid', 'Event Completed']
+        : ['Order Received', 'Confirmed', 'Completed'];
+
+    const waText = encodeURIComponent('Hello Sweet Haven! Checking status for ' + rec.id + ' (' + rec.item + ').');
+
+    resEl.innerHTML = `
+        <div style="text-align:center;">
+            <div style="font-size:0.82rem;color:#6b7280;">Sweet Haven Receipt</div>
+            <h2 style="font-family:'Fredoka One',cursive;color:#d81b60;margin:2px 0;">${escapeHtml(rec.id)}</h2>
+            <span class="status-pill-lg">${escapeHtml(rec.status)}</span>
+        </div>
+
+        <div class="stepper">
+            <div class="step-box ${step >= 1 ? 'done' : ''}"><div class="step-num">1</div><div>${labels[0]}</div></div>
+            <div class="step-box ${step >= 2 ? 'done' : ''}"><div class="step-num">2</div><div>${labels[1]}</div></div>
+            <div class="step-box ${step >= 3 ? 'done' : ''}"><div class="step-num">3</div><div>${labels[2]}</div></div>
+        </div>
+
+        <div class="receipt-rows">
+            <div class="receipt-row"><span>${isBooking ? 'Package' : 'Item'}</span><strong>${escapeHtml(rec.item)}</strong></div>
+            ${rec.flavor ? `<div class="receipt-row"><span>Flavours</span><strong>${escapeHtml(rec.flavor)}</strong></div>` : ''}
+            <div class="receipt-row"><span>${isBooking ? 'Guests' : 'Quantity'}</span><strong>${Number(rec.qty) || 1}</strong></div>
+            ${rec.eventDate ? `<div class="receipt-row"><span>Event Date</span><strong>${escapeHtml(rec.eventDate)}</strong></div>` : ''}
+            ${rec.type ? `<div class="receipt-row"><span>${isBooking ? 'Zone' : 'Order Type'}</span><strong>${escapeHtml(rec.type)}</strong></div>` : ''}
+            ${rec.destination ? `<div class="receipt-row"><span>${isBooking ? 'Venue' : 'Destination'}</span><strong>${escapeHtml(rec.destination)}</strong></div>` : ''}
+            <div class="receipt-row"><span>Total</span><strong>KSh ${(Number(rec.total) || 0).toLocaleString()}</strong></div>
+            ${isBooking ? `<div class="receipt-row"><span>50% Deposit</span><strong>KSh ${(Number(rec.deposit) || 0).toLocaleString()}</strong></div>` : ''}
+            ${isBooking ? `<div class="receipt-row"><span>Balance on Day</span><strong>KSh ${(Number(rec.balance) || 0).toLocaleString()}</strong></div>` : ''}
+        </div>
+
+        <div style="display:grid;gap:10px;margin-top:18px;">
+            <button type="button" onclick="lookupOrder()" class="btn btn-primary" style="width:100%;">Refresh Status</button>
+            <button type="button" class="btn btn-pdf" data-download-pdf="${escapeHtml(rec.id)}" style="width:100%;margin-bottom:10px;">Download PDF Receipt</button>
+            <a href="https://wa.me/254740503058?text=${waText}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" style="width:100%;text-align:center;text-decoration:none;">Chat With Sweet Haven on WhatsApp</a>
+        </div>
+    `;
+    resEl.style.display = 'block';
+}
+</script>
+</body>
+</html>

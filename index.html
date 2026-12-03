@@ -3,7 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.jsonbin.io; object-src 'none'; base-uri 'self';">
     <title>Sweet Haven | Premium Cotton Candy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://api.jsonbin.io" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -11,12 +15,12 @@
 
     <div class="candy-bg" id="candyBg"></div>
 
-    <!-- ================= PUBLIC SITE ================= -->
     <div id="publicSite">
         <nav class="navbar">
             <div class="nav-logo">Sweet Haven 🍭</div>
             <div class="nav-links">
                 <a href="#products">Menu</a>
+                <a href="booking.html">Book with us</a>
                 <a href="#why-us">Why Us</a>
                 <a href="#" onclick="openOrderModal('Custom Order', 0, [])" class="nav-order-btn">Order Now</a>
             </div>
@@ -24,7 +28,7 @@
 
         <header class="hero">
             <div class="hero-content">
-                <img src="logo3.png" alt="Sweet Haven Logo" class="main-logo">
+                <img src="logo3.webp" onerror="this.onerror=null;this.src='logo3.png'" alt="Sweet Haven Logo" width="180" height="180" fetchpriority="high" decoding="async" class="main-logo">
                 <h1 class="hero-title">Sweet Moments, <br>Made Fresh.</h1>
                 <p class="hero-subtitle">Bungoma's Premium Cotton Candy Experience</p>
                 <div class="hero-price-badge">Mini Cup — KSh 100 | Maxi Cup — KSh 159</div>
@@ -32,6 +36,9 @@
                     <button onclick="openOrderModal('Custom Order', 0, [])" class="btn btn-primary">🛒 Order Now</button>
                     <a href="#location" class="btn btn-outline">📍 Find Us</a>
                 </div>
+                <div class="hero-shortcut-wrap"><a href="booking.html" class="btn btn-outline hero-book-shortcut">Book With Us &rarr;</a></div>
+                
+                
             </div>
         </header>
 
@@ -64,107 +71,34 @@
                 <h3>Visit Sweet Haven</h3>
                 <p>📍 Bungoma Town, Kenya</p>
                 <p>🕗 Opening Hours: 8:00 AM – 5:00 PM</p>
-                <a href="https://maps.google.com/?q=Bungoma+Town,+Kenya" target="_blank" class="btn btn-primary">📍 Get Directions</a>
+                <a href="https://maps.google.com/?q=Bungoma+Town,+Kenya" target="_blank" rel="noopener noreferrer" class="btn btn-primary">📍 Get Directions</a>
                 <div class="social-links">
-                    <a href="https://www.instagram.com/sweethavenbg" target="_blank" class="social-btn">📸 Instagram</a>
-                    <a href="https://www.tiktok.com/@sweet.havenke" target="_blank" class="social-btn">🎵 TikTok</a>
+                    <a href="https://www.instagram.com/sweethavenbg" target="_blank" rel="noopener noreferrer" class="social-btn">📸 Instagram</a>
+                    <a href="https://www.tiktok.com/@sweet.havenke" target="_blank" rel="noopener noreferrer" class="social-btn">🎵 TikTok</a>
                 </div>
             </div>
         </section>
 
-        <div style="text-align: center; padding: 20px;">
-            <a href="#" onclick="showOwnerLogin()" style="color: #d8a0b8; font-size: 0.8rem; text-decoration: none;">Owner Login</a>
-        </div>
+        <section class="book-bottom-wrap">
+            <div class="book-bottom-tile">
+                <h3>Events &amp; Celebrations</h3>
+                <p>Live cotton candy station packages from KSh 4,000.</p>
+                <a href="booking.html" class="btn btn-primary">Book With Us &rarr;</a>
+            </div>
+        </section>
+
+        <section class="section" style="padding-top: 0;">
+            <div class="location-box book-tile">
+                <h3>Book With Us</h3>
+                <p>Live Cotton Candy Station · Events &amp; Celebrations</p>
+                <p>Packages from KSh 4,000 · Book 5 days ahead</p>
+                <a href="booking.html" class="btn btn-primary">Book With Us &rarr;</a>
+            </div>
+        </section>
 
         <footer><p>Website concept by <strong>JENGA WEB</strong> | We build, you grow.</p></footer>
     </div>
 
-    <!-- ================= OWNER SITE ================= -->
-    <div id="ownerSite" style="display: none;">
-        <nav class="navbar owner-nav">
-            <div class="nav-logo" style="color: #fff;">Sweet Haven Admin 🛡️</div>
-            <div class="nav-links"><a href="#" onclick="logoutOwner()" class="nav-order-btn" style="background: #e53935;">Logout</a></div>
-        </nav>
-
-        <div id="ownerLoginBox" class="owner-container">
-            <div class="login-card">
-                <h2 style="color: var(--dark-blue); text-align: center; margin-bottom: 20px;">Owner Dashboard Login</h2>
-                <div class="form-group"><label>Password</label><input type="password" id="ownerPassword" placeholder="Enter password" class="form-input"></div>
-                <button onclick="loginOwner()" class="btn btn-primary" style="width: 100%; margin-top: 15px;">Login</button>
-                <p style="font-size: 0.7rem; color: #888; text-align: center; margin-top: 15px;">Demo Password: admin123</p>
-            </div>
-        </div>
-
-        <div id="ownerDashboardBox" class="owner-container" style="display: none;">
-            <div class="dashboard-header">
-                <h2>Dashboard</h2>
-                <button onclick="exportCSV()" class="btn btn-dark" style="padding: 10px 20px; font-size: 0.9rem;">📥 Export Orders CSV</button>
-            </div>
-
-            <div class="dashboard-tabs">
-                <button onclick="showTab('ordersTab')" id="btnOrders" class="tab-btn active">Orders</button>
-                <button onclick="showTab('productsTab')" id="btnProducts" class="tab-btn">Manage Products</button>
-            </div>
-
-            <div id="ordersTab" class="tab-content">
-                <div class="stats-grid">
-                    <div class="stat-card"><h4>Total Revenue</h4><p id="statRevenue">KSh 0</p></div>
-                    <div class="stat-card"><h4>Total Orders</h4><p id="statOrders">0</p></div>
-                    <div class="stat-card"><h4>Pending Orders</h4><p id="statPending">0</p></div>
-                </div>
-                <div class="bulk-actions">
-                    <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--dark-blue);">
-                        <input type="checkbox" id="selectAllOrders" onchange="toggleSelectAll(this)"> Select All
-                    </label>
-                    <button onclick="bulkSendPending()" class="btn btn-primary" style="padding: 10px 18px; font-size: 0.85rem;">💬 Send "Pending" to Selected</button>
-                </div>
-                <div class="table-wrapper">
-                    <table class="orders-table">
-                        <thead><tr><th></th><th>Date</th><th>ID</th><th>Phone</th><th>Item</th><th>Flavor</th><th>Qty</th><th>Type</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
-                        <tbody id="ordersTableBody"><tr><td colspan="11" style="text-align: center; color: #888;">No orders yet.</td></tr></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div id="productsTab" class="tab-content" style="display: none;">
-                <div class="product-manager-layout">
-                    <div class="manager-form">
-                        <h3 id="formTitle">Add New Product</h3>
-                        <input type="hidden" id="editProductId">
-                        <div class="form-group"><label>Product Name</label><input type="text" id="prodName" class="form-input" placeholder="e.g., Oreo Explosion"></div>
-                        <div class="form-group"><label>Price (KSh)</label><input type="number" id="prodPrice" class="form-input" placeholder="e.g., 150"></div>
-                        <div class="form-group"><label>Description</label><input type="text" id="prodDesc" class="form-input" placeholder="Short description"></div>
-                        <div class="form-group"><label>Offer (Optional)</label><input type="text" id="prodOffer" class="form-input" placeholder="e.g., 20% OFF"></div>
-
-                        <!-- FLAVOR MANAGER -->
-                        <div class="form-group">
-                            <label>🍬 Flavors (Add as many as you want)</label>
-                            <div class="flavor-input-row">
-                                <input type="text" id="flavorInput" class="form-input" placeholder="e.g., Strawberry">
-                                <button type="button" onclick="addFlavorTag()" class="btn-add-flavor">+ Add</button>
-                            </div>
-                            <div id="flavorManagerList" class="flavor-manager-list"></div>
-                            <small class="flavor-hint">Customers will pick one flavor when ordering</small>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Attach Photo (Max 1)</label>
-                            <input type="file" id="prodImage" accept="image/*" class="form-input" onchange="previewImage(event)">
-                            <img id="imagePreview" src="#" alt="Preview" style="display:none; width: 100%; max-height: 150px; object-fit: cover; border-radius: 10px; margin-top: 10px;">
-                        </div>
-                        <button onclick="saveProduct()" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Save Product</button>
-                        <button onclick="clearForm()" class="btn btn-outline" style="width: 100%; margin-top: 5px; border-color: #ccc; color: #666;">Cancel / Clear</button>
-                    </div>
-                    <div class="manager-list">
-                        <h3>Current Products</h3>
-                        <div id="dashboardProductList"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ORDER MODAL -->
     <div id="orderModal" class="modal-overlay">
         <div class="modal-content">
             <span class="close-btn" onclick="closeOrderModal()">&times;</span>
@@ -179,7 +113,7 @@
 
             <div class="form-group">
                 <label>Quantity:</label>
-                <div class="qty-control"><button onclick="changeQty(-1)">-</button><input type="number" id="modalQuantity" value="1" min="1" readonly><button onclick="changeQty(1)">+</button></div>
+                <div class="qty-control"><button type="button" onclick="changeQty(-1)">-</button><input type="number" id="modalQuantity" value="1" min="1" readonly><button type="button" onclick="changeQty(1)">+</button></div>
             </div>
             <div class="form-group"><label>Your Phone Number:</label><input type="tel" id="modalPhone" placeholder="e.g., 0712 345 678" class="form-input" required></div>
             <div class="form-group">
@@ -191,11 +125,10 @@
             </div>
             <div class="form-group" id="destinationGroup" style="display: none;"><label>Delivery Destination:</label><input type="text" id="modalDestination" placeholder="e.g., Bungoma Town..." class="form-input"></div>
             <div class="total-box"><span>Total:</span><span id="modalTotalPrice">KSh 0</span></div>
-            <button onclick="submitOrder()" class="btn btn-primary" style="width: 100%; margin-top: 15px;">Place My Order 🍭</button>
+            <button type="button" onclick="submitOrder()" class="btn btn-primary" style="width: 100%; margin-top: 15px;">Place My Order 🍭</button>
         </div>
     </div>
 
-    <!-- THANK YOU MODAL -->
     <div id="thankYouModal" class="modal-overlay">
         <div class="thank-you-card">
             <div class="candy-rain" id="candyRain"></div>
@@ -204,12 +137,11 @@
             <p class="thank-you-msg">Your order has been <strong>received</strong> 💕</p>
             <p class="thank-you-sub">Please wait for feedback from the owner.<br>They will confirm your order shortly!</p>
             <div class="thank-you-summary" id="thankYouSummary"></div>
-            <button onclick="sendWhatsAppFromThankYou()" class="btn btn-whatsapp" style="width: 100%; margin-top: 20px;">🟢 Send Order to WhatsApp</button>
-            <button onclick="closeThankYou()" class="btn btn-outline" style="width: 100%; margin-top: 10px; border-color: #ddd; color: #888;">Close</button>
+            <button type="button" onclick="sendWhatsAppFromThankYou()" class="btn btn-whatsapp" style="width: 100%; margin-top: 20px;">💬 Send Order to WhatsApp</button>
+            <button type="button" onclick="closeThankYou()" class="btn btn-outline" style="width: 100%; margin-top: 10px; border-color: #ddd; color: #888;">Close</button>
         </div>
     </div>
 
-    <!-- PAYMENT CELEBRATION OVERLAY -->
     <div id="paymentCelebration" class="payment-celebration">
         <div class="confetti-container" id="confettiContainer"></div>
         <div class="celebration-center">
@@ -222,17 +154,11 @@
         </div>
     </div>
 
-    <div id="bulkPanel" class="bulk-panel" style="display:none;">
-        <div class="bulk-panel-header"><h3>📤 Sending Messages</h3><span class="close-btn" onclick="closeBulkPanel()">&times;</span></div>
-        <div class="bulk-panel-body">
-            <div class="progress-track"><div id="bulkProgressBar" class="progress-fill"></div></div>
-            <p id="bulkProgressText" class="bulk-progress-text">Ready</p>
-            <div id="bulkCurrentOrder" class="bulk-current-order"></div>
-            <button id="bulkNextBtn" onclick="sendNextInQueue()" class="btn btn-primary" style="width: 100%; margin-top: 15px;">Send to First Customer →</button>
-            <button onclick="closeBulkPanel()" class="btn btn-outline" style="width: 100%; margin-top: 10px; border-color: #ddd; color: #888;">Cancel</button>
-        </div>
-    </div>
+    <a href="https://wa.me/254740503058?text=Hello%20Sweet%20Haven!%20I%20would%20like%20to%20inquire." target="_blank" rel="noopener noreferrer" class="whatsapp-fab" aria-label="Chat on WhatsApp" title="Chat on WhatsApp">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.97L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.49h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.19-1.24-6.19-3.51-8.41zm-8.46 18.35h-.01a9.9 9.9 0 0 1-5.05-1.38l-.36-.21-3.7.97.99-3.61-.24-.37a9.9 9.9 0 0 1-1.52-5.27c0-5.47 4.45-9.92 9.93-9.92 2.65 0 5.14 1.03 7.01 2.91a9.86 9.86 0 0 1 2.9 7.02c0 5.47-4.45 9.92-9.95 9.92zm5.44-7.43c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.14-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/></svg>
+    </a>
 
-    <script src="script.js"></script>
+    <script src="receipt.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>

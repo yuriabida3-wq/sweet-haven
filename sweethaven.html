@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.jsonbin.io; object-src 'none'; base-uri 'self';">
+    <title>Sweet Haven | Owner Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar owner-nav">
+        <div class="nav-logo" style="color: #fff;">Sweet Haven Admin 🛡️</div>
+        <div class="nav-links" style="display:flex; gap:12px; align-items:center;">
+            <a href="index.html" style="color:#fff; text-decoration:none; font-size:0.9rem;">Storefront</a>
+            <a href="booking.html" style="color:#fff; text-decoration:none; font-size:0.9rem;">Booking Page</a>
+            <a href="#" id="logoutBtn" onclick="logoutOwner()" class="nav-order-btn" style="background: #e53935; display:none;">Logout</a>
+        </div>
+    </nav>
+
+    <div id="ownerLoginBox" class="owner-container">
+        <div class="login-card">
+            <h2 style="color: var(--dark-blue); text-align: center; margin-bottom: 20px;">Owner Dashboard Login</h2>
+            <form onsubmit="event.preventDefault(); unlockOwner();">
+                <div class="form-group">
+                    <label for="ownerPassword">Owner Passphrase</label>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <input type="password" id="ownerPassword" placeholder="Enter passphrase" class="form-input" autocomplete="current-password" required>
+                        <button type="button" onclick="var p=document.getElementById('ownerPassword');p.type=p.type==='password'?'text':'password';this.innerText=p.type==='password'?'Show':'Hide';" class="btn btn-outline" style="padding:10px 14px;white-space:nowrap;color:var(--deep-pink);border-color:#ffe4ec;">Show</button>
+                    </div>
+                </div>
+                <button type="submit" id="ownerLoginBtn" class="btn btn-primary" style="width: 100%; margin-top: 15px;">Unlock Dashboard</button>
+            </form>
+            <p id="ownerLoginError" style="font-size: 0.85rem; color: #c62828; text-align: center; margin-top: 12px;"></p>
+        </div>
+    </div>
+
+    <div id="ownerDashboardBox" class="owner-container" style="display: none;"></div>
+
+    <div id="bulkPanel" class="bulk-panel" style="display:none;">
+        <div class="bulk-panel-header"><h3>📤 Sending Messages</h3><span class="close-btn" onclick="closeBulkPanel()">&times;</span></div>
+        <div class="bulk-panel-body">
+            <div class="progress-track"><div id="bulkProgressBar" class="progress-fill"></div></div>
+            <p id="bulkProgressText" class="bulk-progress-text">Ready</p>
+            <div id="bulkCurrentOrder" class="bulk-current-order"></div>
+            <button id="bulkNextBtn" onclick="sendNextInQueue()" class="btn btn-primary" style="width: 100%; margin-top: 15px;">Send to First Customer →</button>
+            <button onclick="closeBulkPanel()" class="btn btn-outline" style="width: 100%; margin-top: 10px; border-color: #ddd; color: #888;">Cancel</button>
+        </div>
+    </div>
+
+<script>
+const JSONBIN_BIN_ID = '6aac1335ffd5d1605312a216';
+const OWNER_VAULT = {"iter":310000,"salt":"Naajl/J7rZpKQnexkVyMdw==","iv":"SRlaDtfxJc16sT7k","ct":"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"};
+
+let sessionMasterKey = '';
+let failedAttempts = 0;
+let lockUntil = 0;
+let lockInterval = null;
+let inactivityTimer = null;
+let editingProductId = null;
+let base64Image = '';
+let editingFlavors = [];
+let bulkQueue = [];
+let bulkIndex = 0;
+
+function escapeHtml(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function safeId(id) { return String(id == null ? '' : id).replace(/[^a-zA-Z0-9_-]/g, ''); }
+function sanitizeImageUrl(u) {
+    const v = String(u == null ? '' : u).trim();
+    return /^(https?:\/\/|data:image\/(png|jpeg|jpg|gif|webp);base64,|logo3\.(png|webp)$)/i.test(v)
+        ? v
+        : "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Crect width='100%25' height='100%25' fill='%23fce4ec'/%3E%3C/svg%3E";
+}
+function csvCell(v) {
+    let s = String(v == null ? '' : v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+}
+function b64ToBytes(b) {
+    const bin = atob(b), a = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return a;
+}
+
+async function decryptVault(pass) {
+    const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    const aesKey = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: b64ToBytes(OWNER_VAULT.salt), iterations: OWNER_VAULT.iter, hash: 'SHA-256' },
+        baseKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
+    );
+    const plain = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: b64ToBytes(OWNER_VAULT.iv) }, aesKey, b64ToBytes(OWNER_VAULT.ct)
+    );
+    return JSON.parse(new TextDecoder().decode(plain));
+}
+
+function resetInactivityTimer() {
+    if (!sessionMasterKey) return;
+    clearTimeout(inactivityTimer);
+    inactivityTimer = setTimeout(function() {
+        if (sessionMasterKey) { logoutOwner(); alert('Session locked after 30 minutes of inactivity.'); }
+    }, 30 * 60 * 1000);
+}
+['click', 'keydown', 'touchstart'].forEach(function(e) { document.addEventListener(e, resetInactivityTimer, { passive: true }); });
+
+async function unlockOwner() {
+    const errEl = document.getElementById('ownerLoginError');
+    const btn = document.getElementById('ownerLoginBtn');
+    const passInput = document.getElementById('ownerPassword');
+    if (!window.crypto || !window.crypto.subtle) {
+        errEl.innerText = 'Open via http://localhost:8080 or https:// so encryption works.';
+        return;
+    }
+    if (Date.now() < lockUntil) { errEl.innerText = 'Locked. Wait ' + Math.ceil((lockUntil - Date.now()) / 1000) + 's.'; return; }
+    const cleanPass = passInput.value.trim();
+    if (!cleanPass) { errEl.innerText = 'Enter your passphrase.'; return; }
+    btn.disabled = true; btn.innerText = 'Decrypting...'; errEl.innerText = '';
+
+    let vault;
+    try {
+        vault = await decryptVault(cleanPass);
+    } catch (e) {
+        failedAttempts++;
+        if (failedAttempts >= 5) {
+            const w = 60 * Math.pow(2, Math.min(failedAttempts - 5, 4));
+            lockUntil = Date.now() + w * 1000;
+            clearInterval(lockInterval);
+            lockInterval = setInterval(function() {
+                const left = Math.ceil((lockUntil - Date.now()) / 1000);
+                if (left <= 0) { clearInterval(lockInterval); errEl.innerText = ''; }
+                else errEl.innerText = 'Locked. Try again in ' + left + 's.';
+            }, 1000);
+        } else { errEl.innerText = 'Incorrect passphrase (' + (5 - failedAttempts) + ' tries left).'; }
+        btn.disabled = false; btn.innerText = 'Unlock Dashboard';
+        return;
+    }
+
+    try {
+        failedAttempts = 0;
+        sessionMasterKey = vault.masterKey;
+        passInput.value = '';
+        const box = document.getElementById('ownerDashboardBox');
+        box.innerHTML = vault.dashboardHtml;
+        document.getElementById('ownerLoginBox').style.display = 'none';
+        document.getElementById('logoutBtn').style.display = 'inline-block';
+        box.style.display = 'block';
+        const fi = document.getElementById('flavorInput');
+        if (fi) fi.addEventListener('keypress', function(e) { if (e.key === 'Enter') { e.preventDefault(); addFlavorTag(); } });
+        await syncCloudAdminLogin(cleanPass);
+        await refreshCloudProducts();
+        renderFlavorTags(); renderOwnerOrders(); renderOwnerBookings(); renderDashboardProducts();
+        resetInactivityTimer();
+    } catch (e) {
+        errEl.innerText = 'Dashboard error: ' + e.message;
+    } finally { btn.disabled = false; btn.innerText = 'Unlock Dashboard'; }
+}
+
+function logoutOwner() {
+    fetch("/api/admin/logout", { method: "POST" }).catch(function(){});
+    sessionMasterKey = '';
+    clearTimeout(inactivityTimer);
+    closeBulkPanel();
+    const box = document.getElementById('ownerDashboardBox');
+    box.innerHTML = ''; box.style.display = 'none';
+    document.getElementById('logoutBtn').style.display = 'none';
+    document.getElementById('ownerLoginBox').style.display = 'block';
+    document.getElementById('ownerPassword').value = '';
+}
+
+function showTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(function(t) { t.style.display = 'none'; });
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.getElementById(tabId).style.display = 'block';
+    const map = { ordersTab: 'btnOrders', bookingsTab: 'btnBookings', productsTab: 'btnProducts' };
+    document.getElementById(map[tabId]).classList.add('active');
+}
+
+function getProducts() { return JSON.parse(localStorage.getItem('sweetHavenProducts')) || []; }
+
+
+async function syncCloudAdminLogin(pass) {
+    try {
+        const res = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ passphrase: pass })
+        });
+        if (!res.ok) return false;
+        const oRes = await fetch('/api/admin/orders');
+        if (oRes.ok) {
+            const data = await oRes.json();
+            if (Array.isArray(data.orders)) localStorage.setItem('sweetHavenOrders', JSON.stringify(data.orders));
+            if (Array.isArray(data.bookings)) localStorage.setItem('sweetHavenBookings', JSON.stringify(data.bookings));
+        }
+        return true;
+    } catch (_) { return false; }
+}
+
+async function patchCloudStatus(id, status) {
+    try {
+        await fetch('/api/admin/orders', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id, status: status })
+        });
+    } catch (_) {}
+}
+
+async function deleteCloudRecord(id) {
+    try {
+        await fetch('/api/admin/orders?id=' + encodeURIComponent(id), { method: 'DELETE' });
+    } catch (_) {}
+}
+
+async function refreshCloudProducts() {
+    try {
+        const res = await fetch('https://api.jsonbin.io/v3/b/' + JSONBIN_BIN_ID + '/latest', { headers: { 'X-Master-Key': sessionMasterKey } });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.record && Array.isArray(data.record.products)) localStorage.setItem('sweetHavenProducts', JSON.stringify(data.record.products));
+    } catch (_) {}
+}
+
+async function saveProductsToCloud(products) {
+    if (!sessionMasterKey) { alert('Session locked. Log in again.'); logoutOwner(); return false; }
+    const payload = JSON.stringify({ products: products });
+    if (new Blob([payload]).size > 98000) {
+        alert('Total product data is too large for JSONBin free limit (98 KB). Use smaller photos or remove unused products.');
+        return false;
+    }
+    const res = await fetch('https://api.jsonbin.io/v3/b/' + JSONBIN_BIN_ID, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Master-Key': sessionMasterKey },
+        body: payload
+    });
+    if (!res.ok) { alert('Cloud save failed (' + res.status + ').'); return false; }
+    localStorage.setItem('sweetHavenProducts', JSON.stringify(products));
+    return true;
+}
+
+function addFlavorTag() {
+    const i = document.getElementById('flavorInput'), v = i.value.trim();
+    if (!v) return;
+    if (editingFlavors.includes(v)) { alert('That flavor is already added.'); return; }
+    editingFlavors.push(v); i.value = ''; i.focus(); renderFlavorTags();
+}
+function removeFlavorTag(idx) { editingFlavors.splice(idx, 1); renderFlavorTags(); }
+function renderFlavorTags() {
+    const l = document.getElementById('flavorManagerList'); if (!l) return;
+    if (!editingFlavors.length) { l.innerHTML = '<small style="color:#bbb;font-style:italic;">No flavors added yet</small>'; return; }
+    l.innerHTML = editingFlavors.map(function(f, i) {
+        return '<span class="flavor-manager-tag">' + escapeHtml(f) + '<button type="button" onclick="removeFlavorTag(' + i + ')">×</button></span>';
+    }).join('');
+}
+function formatKenyanPhone(p) {
+    let c = String(p || '').replace(/\D/g, '');
+    if (c.startsWith('0')) return '254' + c.slice(1);
+    if (c.startsWith('254')) return c;
+    return c.length === 9 ? '254' + c : c;
+}
+
+// ============ ORDERS ============
+function renderOwnerOrders() {
+    const tbody = document.getElementById('ordersTableBody');
+    let orders = JSON.parse(localStorage.getItem('sweetHavenOrders')) || [];
+    let rev = 0, pend = 0;
+    if (!orders.length) {
+        tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#888;padding:20px;">No orders yet.</td></tr>';
+    } else {
+        tbody.innerHTML = orders.map(function(o, i) {
+            if (o.status === 'Pending') pend++;
+            rev += parseInt(o.total, 10) || 0;
+            const sc = o.status === 'Pending' ? 'status-pending' : (o.status === 'Confirmed' ? 'status-confirmed' : 'status-completed');
+            return '<tr><td><input type="checkbox" class="order-checkbox" data-index="' + i + '"></td><td>' + escapeHtml(o.date) + '</td><td><strong>' + escapeHtml(o.id) + '</strong></td><td><strong>' + escapeHtml(o.phone) + '</strong></td><td>' + escapeHtml(o.item) + '</td><td>' + escapeHtml(o.flavor || '—') + '</td><td>' + (Number(o.qty) || 0) + '</td><td>' + escapeHtml(o.type) + '</td><td>KSh ' + (Number(o.total) || 0) + '</td><td><span class="status-badge ' + sc + '">' + escapeHtml(o.status) + '</span></td><td><button class="action-btn blue" onclick="sendStatusMsg(' + i + ',\'Pending\')">📩 Pending</button> <button class="action-btn green" onclick="sendStatusMsg(' + i + ',\'Confirmed\')">✅ Received</button> <button class="action-btn" onclick="markCompleted(' + i + ')">🎉 Completed</button></td></tr>';
+        }).join('');
+    }
+    document.getElementById('statRevenue').innerText = 'KSh ' + rev;
+    document.getElementById('statOrders').innerText = orders.length;
+    document.getElementById('statPending').innerText = pend;
+}
+
+function buildPendingMessage(o) { return 'Hi! 👋 Thank you for your order at *Sweet Haven* 🍭\n\n*Order ID:* ' + o.id + '\n*Item:* ' + o.item + (o.flavor ? ' (' + o.flavor + ')' : '') + ' (x' + o.qty + ')\n*Total:* KSh ' + o.total + '\n\n⏳ Your order is currently being reviewed. We\'ll notify you once it\'s confirmed. Please wait a moment! 💕'; }
+function buildConfirmedMessage(o) { return 'Hi! 👋 Great news from *Sweet Haven* 🍭\n\n*Order ID:* ' + o.id + '\n*Item:* ' + o.item + (o.flavor ? ' (' + o.flavor + ')' : '') + ' (x' + o.qty + ')\n*Total:* KSh ' + o.total + '\n\n✅ We have *received* your order and it\'s been confirmed! We\'ll update you once it\'s on the way. Thank you! 💕'; }
+function buildCompletedMessage(o) { return 'Hi! 👋 Thank you so much for choosing *Sweet Haven* 🍭💕\n\nYour order *' + o.id + '* has been *completed*. We hope you enjoy your cotton candy! 🍬✨\n\nWe\'d love it if you could share your experience with us on TikTok or Instagram. See you again soon! 🎉'; }
+
+function sendStatusMsg(i, t) {
+    let orders = JSON.parse(localStorage.getItem('sweetHavenOrders')) || [];
+    const o = orders[i]; if (!o) return;
+    let msg = t === 'Pending' ? buildPendingMessage(o) : buildConfirmedMessage(o);
+    if (t === 'Confirmed') { orders[i].status = 'Confirmed'; localStorage.setItem('sweetHavenOrders', JSON.stringify(orders)); renderOwnerOrders(); patchCloudStatus(o.id, 'Confirmed'); }
+    window.open('https://wa.me/' + formatKenyanPhone(o.phone) + '?text=' + encodeURIComponent(msg), '_blank');
+}
+function markCompleted(i) {
+    let orders = JSON.parse(localStorage.getItem('sweetHavenOrders')) || [];
+    if (!orders[i]) return;
+    orders[i].status = 'Completed'; localStorage.setItem('sweetHavenOrders', JSON.stringify(orders)); renderOwnerOrders(); patchCloudStatus(orders[i].id, 'Completed');
+    if (confirm('Order marked as Completed. Send a thank-you message on WhatsApp?')) {
+        window.open('https://wa.me/' + formatKenyanPhone(orders[i].phone) + '?text=' + encodeURIComponent(buildCompletedMessage(orders[i])), '_blank');
+    }
+}
+function toggleSelectAll(cb) { document.querySelectorAll('.order-checkbox').forEach(function(x) { x.checked = cb.checked; }); }
+function bulkSendPending() {
+    const s = document.querySelectorAll('.order-checkbox:checked'); if (!s.length) { alert('Select at least one order.'); return; }
+    const orders = JSON.parse(localStorage.getItem('sweetHavenOrders')) || [];
+    bulkQueue = []; s.forEach(function(c) { const o = orders[parseInt(c.dataset.index, 10)]; if (o) bulkQueue.push(o); });
+    bulkIndex = 0; document.getElementById('bulkPanel').style.display = 'block'; updateBulkPanel();
+}
+function updateBulkPanel() {
+    const tot = bulkQueue.length, done = bulkIndex;
+    document.getElementById('bulkProgressBar').style.width = (tot ? (done / tot) * 100 : 0) + '%';
+    const btn = document.getElementById('bulkNextBtn');
+    if (done >= tot) { document.getElementById('bulkProgressText').innerText = '✅ All ' + tot + ' messages sent!'; document.getElementById('bulkCurrentOrder').innerHTML = '<strong>Done!</strong>'; btn.innerText = 'Close'; btn.onclick = closeBulkPanel; return; }
+    const o = bulkQueue[done];
+    document.getElementById('bulkProgressText').innerText = 'Sending ' + (done + 1) + ' of ' + tot;
+    document.getElementById('bulkCurrentOrder').innerHTML = '<strong>' + escapeHtml(o.id) + '</strong><br>📞 ' + escapeHtml(o.phone) + '<br>🍭 ' + escapeHtml(o.item) + ' (x' + (Number(o.qty) || 0) + ')<br>💰 KSh ' + (Number(o.total) || 0);
+    btn.innerText = done === 0 ? 'Send to First Customer →' : 'Send to Customer ' + (done + 1) + ' →'; btn.onclick = sendNextInQueue;
+}
+function sendNextInQueue() { if (bulkIndex >= bulkQueue.length) { closeBulkPanel(); return; } const o = bulkQueue[bulkIndex++]; window.open('https://wa.me/' + formatKenyanPhone(o.phone) + '?text=' + encodeURIComponent(buildPendingMessage(o)), '_blank'); updateBulkPanel(); }
+function closeBulkPanel() { const p = document.getElementById('bulkPanel'); if (p) p.style.display = 'none'; bulkQueue = []; bulkIndex = 0; }
+
+// ============ EVENT BOOKINGS ============
+function renderOwnerBookings() {
+    const tbody = document.getElementById('bookingsTableBody');
+    if (!tbody) return;
+    const bookings = JSON.parse(localStorage.getItem('sweetHavenBookings')) || [];
+    let totVal = 0, depPaid = 0;
+    if (!bookings.length) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#888;padding:20px;">No event bookings yet.</td></tr>';
+    } else {
+        tbody.innerHTML = bookings.map(function(b, i) {
+            const t = Number(b.total) || 0, d = Number(b.deposit) || 0;
+            totVal += t;
+            if (b.status === 'Deposit Paid' || b.status === 'Completed') depPaid += (b.status === 'Completed' ? t : d);
+            const sc = b.status === 'Pending Deposit' ? 'status-pending' : (b.status === 'Deposit Paid' ? 'status-confirmed' : 'status-completed');
+            return '<tr>'
+                + '<td><strong>' + escapeHtml(b.eventDate) + '</strong></td>'
+                + '<td>' + escapeHtml(b.id) + '</td>'
+                + '<td>' + escapeHtml(b.name) + '</td>'
+                + '<td>' + escapeHtml(b.phone) + '</td>'
+                + '<td>' + escapeHtml(b.pkg) + '</td>'
+                + '<td>' + (Number(b.guests) || 0) + '</td>'
+                + '<td>KSh ' + t.toLocaleString() + '</td>'
+                + '<td>KSh ' + d.toLocaleString() + '</td>'
+                + '<td><span class="status-badge ' + sc + '">' + escapeHtml(b.status) + '</span></td>'
+                + '<td><button class="action-btn green" onclick="updateBookingStatus(' + i + ',\'Deposit Paid\')">✅ 50% Paid</button> '
+                + '<button class="action-btn" onclick="updateBookingStatus(' + i + ',\'Completed\')">🎉 Done</button> '
+                + '<button class="action-btn" style="background:#ffebee;color:#c62828;" onclick="deleteBooking(' + i + ')">🗑️</button></td>'
+                + '</tr>';
+        }).join('');
+    }
+    document.getElementById('bkStatTotal').innerText = 'KSh ' + totVal.toLocaleString();
+    document.getElementById('bkStatDeposits').innerText = 'KSh ' + depPaid.toLocaleString();
+    document.getElementById('bkStatCount').innerText = bookings.length;
+}
+
+function updateBookingStatus(i, newStatus) {
+    const bookings = JSON.parse(localStorage.getItem('sweetHavenBookings')) || [];
+    const b = bookings[i]; if (!b) return;
+    b.status = newStatus;
+    localStorage.setItem('sweetHavenBookings', JSON.stringify(bookings));
+    renderOwnerBookings();
+    patchCloudStatus(b.id, newStatus);
+    const msg = newStatus === 'Deposit Paid'
+        ? 'Hi ' + b.name + '! 🎉 Your 50% deposit (KSh ' + b.deposit + ') for booking *' + b.id + '* (' + b.pkg + ' on ' + b.eventDate + ') is confirmed! Balance due on event day: KSh ' + b.balance + '. Thank you for choosing Sweet Haven! 🍭'
+        : 'Hi ' + b.name + '! 💕 Thank you for letting Sweet Haven be part of your celebration (' + b.id + '). We hope your guests loved the cotton candy! 🍬✨';
+    if (confirm('Updated to "' + newStatus + '". Send confirmation to ' + b.name + ' on WhatsApp?')) {
+        window.open('https://wa.me/' + formatKenyanPhone(b.phone) + '?text=' + encodeURIComponent(msg), '_blank');
+    }
+}
+
+function deleteBooking(i) {
+    if (!confirm('Delete this booking?')) return;
+    const bookings = JSON.parse(localStorage.getItem('sweetHavenBookings')) || [];
+    var delId = bookings[i] && bookings[i].id;
+    bookings.splice(i, 1);
+    localStorage.setItem('sweetHavenBookings', JSON.stringify(bookings));
+    if (delId) deleteCloudRecord(delId);
+    renderOwnerBookings();
+}
+
+function importWhatsAppBooking() {
+    const txtEl = document.getElementById('waImportText');
+    const txt = txtEl.value.trim();
+    if (!txt) { alert('Paste the WhatsApp booking message first.'); return; }
+    function grab(label) {
+        const re = new RegExp('\\*' + label + ':\\*\\s*(.+)');
+        const m = txt.match(re);
+        return m ? m[1].trim() : '';
+    }
+    const id = grab('Booking ID') || ('SHB-' + Math.floor(1000 + Math.random() * 9000));
+    const name = grab('Client');
+    const phone = grab('Phone');
+    const pkgRaw = grab('Package');
+    const eventDate = grab('Event Date');
+    const guests = parseInt((grab('Guests').match(/\d+/) || ['0'])[0], 10);
+    const total = parseInt((grab('Total').replace(/,/g, '').match(/\d+/) || ['0'])[0], 10);
+    const deposit = parseInt((grab('50% Deposit').replace(/,/g, '').match(/\d+/) || [String(Math.round(total * 0.5))])[0], 10);
+    if (!name || !phone || !eventDate) { alert('Could not find Client, Phone, or Event Date in the message.'); return; }
+    const bookings = JSON.parse(localStorage.getItem('sweetHavenBookings')) || [];
+    if (bookings.some(b => b.id === id)) { alert('Booking ' + id + ' is already imported.'); return; }
+    bookings.push({
+        id, name, phone, pkg: pkgRaw.split('(')[0].trim() || 'Live Station',
+        guests, eventDate, eventType: grab('Celebration'), venue: grab('Venue'),
+        total, deposit, balance: Math.max(0, total - deposit),
+        status: 'Pending Deposit', createdAt: new Date().toLocaleString()
+    });
+    localStorage.setItem('sweetHavenBookings', JSON.stringify(bookings));
+    txtEl.value = '';
+    renderOwnerBookings();
+    alert('✅ Imported booking ' + id + '!');
+}
+
+function exportBookingsCSV() {
+    const bookings = JSON.parse(localStorage.getItem('sweetHavenBookings')) || [];
+    if (!bookings.length) { alert('No bookings to export.'); return; }
+    let csv = '\uFEFFSWEET HAVEN - EVENT BOOKINGS REPORT\nBooking ID,Event Date,Client,Phone,Package,Guests,Venue,Total (KSh),50% Deposit (KSh),Balance (KSh),Status\n';
+    bookings.forEach(function(b) {
+        csv += [csvCell(b.id), csvCell(b.eventDate), csvCell(b.name), csvCell(b.phone), csvCell(b.pkg), Number(b.guests) || 0, csvCell(b.venue || ''), Number(b.total) || 0, Number(b.deposit) || 0, Number(b.balance) || 0, csvCell(b.status)].join(',') + '\n';
+    });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = 'Sweet_Haven_Bookings_' + new Date().toISOString().split('T')[0] + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+function exportCSV() {
+    let orders = JSON.parse(localStorage.getItem('sweetHavenOrders')) || [];
+    if (!orders.length) { alert('No orders to export.'); return; }
+    let rev = 0, pend = 0, conf = 0, comp = 0, pick = 0, deliv = 0, delivTot = 0, items = {};
+    orders.forEach(function(o) {
+        const a = parseFloat(o.total) || 0; rev += a;
+        if (o.status === 'Pending') pend++; else if (o.status === 'Confirmed') conf++; else if (o.status === 'Completed') comp++;
+        if (o.type === 'Delivery') { deliv++; delivTot += a; } else pick++;
+        const k = o.item + (o.flavor ? ' (' + o.flavor + ')' : '');
+        if (!items[k]) items[k] = { qty: 0, rev: 0 };
+        items[k].qty += parseInt(o.qty, 10) || 0; items[k].rev += a;
+    });
+    const today = new Date().toLocaleDateString('en-KE', { year: 'numeric', month: 'long', day: 'numeric' });
+    let csv = '\uFEFFSWEET HAVEN - SALES REPORT\nReport Generated,' + csvCell(today) + '\nBusiness Location,"Bungoma Town, Kenya"\nContact,0740 503 058\n\nFINANCIAL SUMMARY\nMetric,Value\nTotal Revenue (KSh),' + rev.toFixed(2) + '\nTotal Orders,' + orders.length + '\nAverage Order Value (KSh),' + (rev / orders.length).toFixed(2) + '\n\nORDER STATUS BREAKDOWN\nStatus,Count\nPending,' + pend + '\nConfirmed,' + conf + '\nCompleted,' + comp + '\n\nORDER TYPE BREAKDOWN\nType,Count,Revenue (KSh)\nPickup,' + pick + ',' + (rev - delivTot).toFixed(2) + '\nDelivery,' + deliv + ',' + delivTot.toFixed(2) + '\n\nSALES BY PRODUCT & FLAVOR\nProduct,Quantity Sold,Revenue (KSh)\n';
+    Object.keys(items).forEach(function(k) { csv += csvCell(k) + ',' + items[k].qty + ',' + items[k].rev.toFixed(2) + '\n'; });
+    csv += '\nITEMIZED ORDERS\nDate,Order ID,Customer Phone,Item,Flavor,Quantity,Order Type,Delivery Destination,Unit Price (KSh),Total (KSh),Status\n';
+    orders.forEach(function(o) {
+        const up = o.qty > 0 ? (parseFloat(o.total) / parseInt(o.qty, 10)).toFixed(2) : '0.00';
+        csv += [csvCell(o.date), csvCell(o.id), csvCell(o.phone), csvCell(o.item), csvCell(o.flavor || 'N/A'), Number(o.qty) || 0, csvCell(o.type), csvCell(o.destination || 'N/A'), up, (parseFloat(o.total) || 0).toFixed(2), csvCell(o.status)].join(',') + '\n';
+    });
+    csv += '\nGRAND TOTAL,' + rev.toFixed(2) + '\n\nGenerated by JENGA WEB - We build, you grow.\n';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = 'Sweet_Haven_Sales_Report_' + new Date().toISOString().split('T')[0] + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+// ============ PRODUCTS & <= 20 KB IMAGE COMPRESSION ============
+function renderDashboardProducts() {
+    const c = document.getElementById('dashboardProductList'), prods = getProducts();
+    if (!prods.length) { c.innerHTML = '<p style="color:#888;">No products added yet.</p>'; return; }
+    c.innerHTML = prods.map(function(p) {
+        const tags = (Array.isArray(p.flavors) && p.flavors.length)
+            ? '<div style="margin-top:6px;">' + p.flavors.map(function(f) { return '<span class="flavor-manager-tag" style="font-size:0.65rem;padding:4px 8px;">' + escapeHtml(f) + '</span>'; }).join(' ') + '</div>' : '';
+        return '<div class="dash-product-item"><img src="' + escapeHtml(sanitizeImageUrl(p.image)) + '" alt="' + escapeHtml(p.name) + '" referrerpolicy="no-referrer"><div class="dash-product-info"><h4>' + escapeHtml(p.name) + ' - KSh ' + (Number(p.price) || 0) + '</h4><p>' + escapeHtml(p.desc) + (p.offer ? ' | <strong>' + escapeHtml(p.offer) + '</strong>' : '') + '</p>' + tags + '</div><div class="dash-actions"><button class="btn-icon edit" onclick="editProduct(\'' + safeId(p.id) + '\')">✏️</button><button class="btn-icon delete" onclick="deleteProduct(\'' + safeId(p.id) + '\')">🗑️</button></div></div>';
+    }).join('');
+}
+
+function compressImageFile(file) {
+    return new Promise(function(resolve, reject) {
+        const reader = new FileReader();
+        reader.onerror = function() { reject(new Error('Could not read image')); };
+        reader.onload = function() {
+            const img = new Image();
+            img.onerror = function() { reject(new Error('Invalid image file')); };
+            img.onload = function() {
+                const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+                function encode(maxSide, quality, mime) {
+                    let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+                    if (w > maxSide || h > maxSide) {
+                        if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+                        else { w = Math.round(w * maxSide / h); h = maxSide; }
+                    }
+                    canvas.width = w; canvas.height = h;
+                    ctx.clearRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+                    let data = canvas.toDataURL(mime, quality);
+                    if (mime === 'image/webp' && !data.startsWith('data:image/webp')) data = canvas.toDataURL('image/jpeg', quality);
+                    return data;
+                }
+                let out = encode(520, 0.70, 'image/webp');
+                if (out.length > 27000) out = encode(400, 0.58, 'image/webp');
+                if (out.length > 27000) out = encode(320, 0.50, 'image/jpeg');
+                resolve(out);
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+async function previewImage(e) {
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    const o = document.getElementById('imagePreview'), info = document.getElementById('imageSizeInfo');
+    if (info) info.innerText = 'Compressing photo...';
+    try {
+        base64Image = await compressImageFile(file);
+        o.src = base64Image; o.style.display = 'block';
+        if (info) info.innerText = 'Compressed: ' + Math.round(file.size / 1024) + ' KB -> ' + Math.round((base64Image.length * 0.75) / 1024) + ' KB (Ready)';
+    } catch (err) {
+        if (info) info.innerText = 'Error: ' + err.message;
+        base64Image = '';
+    }
+}
+
+async function saveProduct() {
+    const saveBtn = document.querySelector('.manager-form button[onclick="saveProduct()"]');
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.innerText = 'Saving...'; }
+    try {
+        const name = document.getElementById('prodName').value.trim(), price = document.getElementById('prodPrice').value.trim(),
+              desc = document.getElementById('prodDesc').value.trim(), offer = document.getElementById('prodOffer').value.trim();
+        if (!name || !price) { alert('Enter product name and price.'); return; }
+        let prods = getProducts(), img = base64Image;
+        if (!img) {
+            if (editingProductId) { const ex = prods.find(function(p) { return safeId(p.id) === editingProductId; }); if (ex) img = ex.image; }
+            else img = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'%3E%3Crect width='100%25' height='100%25' fill='%23fce4ec'/%3E%3Ctext x='50%25' y='52%25' dominant-baseline='middle' text-anchor='middle' fill='%23d81b60' font-family='sans-serif' font-size='18'%3ESweet Haven%3C/text%3E%3C/svg%3E";
+        }
+        if (editingProductId) {
+            const idx = prods.findIndex(function(p) { return safeId(p.id) === editingProductId; });
+            if (idx !== -1) prods[idx] = { ...prods[idx], name: name, price: Number(price), desc: desc, offer: offer, flavors: [...editingFlavors], image: img };
+        } else {
+            prods.push({ id: 'p' + Date.now(), name: name, price: Number(price), desc: desc, offer: offer, flavors: [...editingFlavors], image: img });
+        }
+        if (!(await saveProductsToCloud(prods))) return;
+        clearForm(); renderDashboardProducts(); alert('✅ Product saved to cloud!');
+    } finally { if (saveBtn) { saveBtn.disabled = false; saveBtn.innerText = 'Save Product'; } }
+}
+
+function editProduct(id) {
+    const p = getProducts().find(function(x) { return safeId(x.id) === id; }); if (!p) return;
+    editingProductId = id; document.getElementById('formTitle').innerText = 'Edit Product';
+    document.getElementById('prodName').value = p.name; document.getElementById('prodPrice').value = p.price;
+    document.getElementById('prodDesc').value = p.desc; document.getElementById('prodOffer').value = p.offer || '';
+    editingFlavors = [...(p.flavors || [])]; renderFlavorTags();
+    const pr = document.getElementById('imagePreview'); pr.src = sanitizeImageUrl(p.image); pr.style.display = 'block';
+    base64Image = ''; document.querySelector('.manager-form').scrollIntoView({ behavior: 'smooth' });
+}
+async function deleteProduct(id) {
+    if (!confirm('Delete this product?')) return;
+    let prods = getProducts().filter(function(p) { return safeId(p.id) !== id; });
+    if (!(await saveProductsToCloud(prods))) return;
+    renderDashboardProducts(); alert('✅ Product deleted from cloud!');
+}
+function clearForm() {
+    editingProductId = null; editingFlavors = []; document.getElementById('formTitle').innerText = 'Add New Product';
+    ['prodName', 'prodPrice', 'prodDesc', 'prodOffer', 'flavorInput', 'prodImage'].forEach(function(id) { document.getElementById(id).value = ''; });
+    document.getElementById('imagePreview').style.display = 'none';
+    const si = document.getElementById('imageSizeInfo'); if (si) si.innerText = '';
+    renderFlavorTags(); base64Image = '';
+}
+</script>
+</body>
+</html>
