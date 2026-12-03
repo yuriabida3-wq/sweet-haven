@@ -21,6 +21,7 @@
             <div class="nav-links">
                 <a href="#products">Menu</a>
                 <a href="booking.html">Book with us</a>
+                <a href="#hall-of-fame" onclick="if(window.unlockHallOfFame) unlockHallOfFame()">Hall of Fame</a>
                 <a href="#why-us">Why Us</a>
                 <a href="#" onclick="openOrderModal('Custom Order', 0, [])" class="nav-order-btn">Order Now</a>
             </div>
@@ -63,6 +64,24 @@
                 <div class="feature-card"><div class="feature-icon">🇰🇪</div><div class="feature-title">Countrywide Delivery</div><div class="feature-desc">Wherever you are in Kenya.</div></div>
                 <div class="feature-card"><div class="feature-icon">📍</div><div class="feature-title">Bungoma Based</div><div class="feature-desc">Find us in Bungoma Town.</div></div>
                 <div class="feature-card"><div class="feature-icon">💬</div><div class="feature-title">Easy Ordering</div><div class="feature-desc">Direct WhatsApp integration.</div></div>
+            </div>
+        </section>
+
+
+        <section id="hall-of-fame" class="section hof-section">
+            <div class="hof-burst-layer" id="hofBurstLayer"></div>
+            <div id="hofVaultCard" class="hof-vault">
+                <div class="hof-crest" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
+                </div>
+                <h2 class="section-title" style="margin-bottom:6px;position:relative;z-index:2;">Sweet Haven Hall of Fame</h2>
+                <p class="section-subtitle" style="margin-bottom:14px;position:relative;z-index:2;">Celebrating our sweetest legends &amp; VIP supporters in Bungoma.</p>
+                <button type="button" id="unlockHofBtn" class="hof-unlock-btn" onclick="unlockHallOfFame()">Unlock Hall of Fame</button>
+            </div>
+            <div id="hofStage" class="hof-stage">
+                <h2 class="section-title" style="margin-bottom:4px;">Sweet Haven Hall of Fame</h2>
+                <p class="section-subtitle">Our honoured legends who make every celebration sweeter.</p>
+                <div id="hofGrid" class="hof-grid"></div>
             </div>
         </section>
 
@@ -120,6 +139,10 @@
             </div>
             <div class="form-group" id="destinationGroup" style="display: none;"><label>Delivery Destination:</label><input type="text" id="modalDestination" placeholder="e.g., Bungoma Town..." class="form-input"></div>
             <div class="total-box"><span>Total:</span><span id="modalTotalPrice">KSh 0</span></div>
+                        <div class="mpesa-choice-box" id="orderPayModeBox">
+                <label><input type="radio" name="payMode" value="mpesa" checked> Pay Now via M-Pesa (STK Push)</label>
+                <label><input type="radio" name="payMode" value="later"> Pay Later / Confirm on WhatsApp</label>
+            </div>
             <button type="button" onclick="submitOrder()" class="btn btn-primary" style="width: 100%; margin-top: 15px;">Place My Order 🍭</button>
         </div>
     </div>

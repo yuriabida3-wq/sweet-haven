@@ -30,7 +30,7 @@ esac
 ASKEOF
 chmod 700 "$ASKPASS_FILE"
 
-git add index.html style.css script.js booking.html booking.js track.html receipt.js sweethaven.html functions logo3.webp logo3.png poster.webp _headers deploy.sh
+git add .env.example index.html style.css script.js booking.html booking.js track.html receipt.js sweethaven.html functions logo3.webp logo3.png poster.webp _headers deploy.sh
 git commit -m "$MSG" || echo "No new changes to commit."
 
 GIT_ASKPASS="$ASKPASS_FILE" GIT_TERMINAL_PROMPT=0 git push origin HEAD

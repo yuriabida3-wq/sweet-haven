@@ -245,8 +245,13 @@ async function submitOrder() {
     }
 
     currentOrderWhatsApp = 'https://wa.me/254740503058?text=' + encodeURIComponent(message);
+    const payModeEl = document.querySelector('input[name="payMode"]:checked');
+    const wantsMpesa = payModeEl ? payModeEl.value === 'mpesa' : false;
     closeOrderModal();
     playPaymentCelebration();
+    if (wantsMpesa && total > 0) {
+        triggerMpesaStkPush(receiptId, phone, total, orderRecord);
+    }
 }
 
 function playPaymentCelebration() {
@@ -324,3 +329,156 @@ function closeThankYou() { document.getElementById('thankYouModal').style.displa
   const observer = new MutationObserver(() => applyProductThemeGlows());
   observer.observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+async function triggerMpesaStkPush(orderId, phone, amount, baseRecord) {
+    const summaryEl = document.getElementById('thankYouSummary');
+    if (!summaryEl) return;
+    let box = document.getElementById('mpesaStatusBox');
+    if (!box) {
+        box = document.createElement('div');
+        box.id = 'mpesaStatusBox';
+        box.className = 'mpesa-status-box';
+        summaryEl.insertBefore(box, summaryEl.firstChild);
+    }
+    box.innerHTML = '<strong>Sending M-Pesa Prompt...</strong><br>Sending KSh ' + Number(amount).toLocaleString() + ' STK Push to ' + escapeHtml(phone) + '.';
+
+    try {
+        const res = await fetch('/api/pay/stk-push', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId: orderId, phone: phone })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+            box.className = 'mpesa-status-box warn';
+            box.innerHTML = '<strong>M-Pesa Prompt Notice:</strong> ' + escapeHtml(data.error || 'Could not send prompt right now.') + '<br><span style="font-size:0.78rem;">Your order (' + escapeHtml(orderId) + ') is saved. You can confirm via WhatsApp below.</span>';
+            return;
+        }
+        box.innerHTML = '<strong>Check Your Phone for M-Pesa PIN!</strong><br>Enter your PIN to pay <strong>KSh ' + Number(data.amount).toLocaleString() + '</strong>. Waiting for confirmation...'
+            + '<div style="margin-top:8px;"><button type="button" id="recheckMpesaBtn" class="btn btn-primary" style="padding:7px 14px;font-size:0.8rem;">I Have Paid - Check Status</button></div>';
+
+        const checkOnce = async () => {
+            try {
+                const sr = await fetch('/api/pay/status?id=' + encodeURIComponent(orderId));
+                if (!sr.ok) return false;
+                const sd = await sr.json();
+                if (sd.paid) {
+                    box.className = 'mpesa-status-box paid';
+                    box.innerHTML = '<strong>Payment Confirmed!</strong> Status: <strong>' + escapeHtml(sd.status) + '</strong>'
+                        + (sd.mpesaReceipt ? '<br><strong>M-Pesa Receipt:</strong> ' + escapeHtml(sd.mpesaReceipt) : '');
+                    if (window.SweetHavenReceipt && baseRecord) {
+                        window.SweetHavenReceipt.save(Object.assign({}, baseRecord, {
+                            status: sd.status,
+                            mpesaReceipt: sd.mpesaReceipt || ''
+                        }));
+                    }
+                    return true;
+                }
+                if (sd.failed) {
+                    box.className = 'mpesa-status-box warn';
+                    box.innerHTML = '<strong>Payment Not Completed:</strong> ' + escapeHtml(sd.message || 'Cancelled or timed out.')
+                        + '<br><button type="button" id="retryStkBtn" class="btn btn-primary" style="margin-top:6px;padding:6px 12px;font-size:0.78rem;">Retry M-Pesa Prompt</button>';
+                    const rb = document.getElementById('retryStkBtn');
+                    if (rb) rb.onclick = () => triggerMpesaStkPush(orderId, phone, amount, baseRecord);
+                    return true;
+                }
+            } catch (_) {}
+            return false;
+        };
+
+        const btn = document.getElementById('recheckMpesaBtn');
+        if (btn) btn.onclick = () => { checkOnce(); };
+
+        let tries = 0;
+        const timer = setInterval(async () => {
+            tries++;
+            const done = await checkOnce();
+            if (done || tries >= 15) clearInterval(timer);
+        }, 3000);
+    } catch (_) {
+        box.className = 'mpesa-status-box warn';
+        box.innerText = 'Network issue sending M-Pesa prompt. Your order is saved; tap WhatsApp below if needed.';
+    }
+}
+
+// ============ HALL OF FAME VAULT & ANIMATIONS ============
+let hofUnlocked = false;
+let hofEntriesCache = null;
+
+async function fetchHofEntries() {
+    try {
+        const res = await fetch('/api/hall-of-fame');
+        if (res.ok) {
+            const data = await res.json();
+            if (data && Array.isArray(data.entries)) {
+                try { localStorage.setItem('sweetHavenHof', JSON.stringify(data.entries)); } catch (_) {}
+                hofEntriesCache = data.entries;
+                return data.entries;
+            }
+        }
+    } catch (_) {}
+    try {
+        const local = JSON.parse(localStorage.getItem('sweetHavenHof') || '[]');
+        hofEntriesCache = Array.isArray(local) ? local : [];
+        return hofEntriesCache;
+    } catch (_) { return []; }
+}
+
+function renderHofCards(entries) {
+    const grid = document.getElementById('hofGrid');
+    if (!grid) return;
+    if (!entries || entries.length === 0) {
+        grid.innerHTML = '<div class="hof-card" style="grid-column:1/-1;max-width:460px;margin:0 auto;"><span class="hof-rank-pill">Sweet Haven VIP</span><h3 class="hof-name">First Legends Coming Soon</h3><p class="hof-desc">Order your favourite treats or book our live station to earn a spot in the Sweet Haven Hall of Fame!</p></div>';
+        return;
+    }
+    grid.innerHTML = entries.map((e, idx) => {
+        const imgSrc = sanitizeImageUrl(e.image) || FALLBACK_IMG;
+        const badge = escapeHtml(e.badge || 'Sweet Legend');
+        const delay = (idx * 0.12).toFixed(2);
+        return '<div class="hof-card" style="animation-delay:' + delay + 's;">'
+            + '<span class="hof-rank-pill">' + badge + '</span>'
+            + '<div class="hof-avatar-ring"><img class="hof-avatar" src="' + escapeHtml(imgSrc) + '" alt="' + escapeHtml(e.name) + '" onerror="this.onerror=null;this.src=FALLBACK_IMG"></div>'
+            + '<h3 class="hof-name">' + escapeHtml(e.name) + '</h3>'
+            + '<p class="hof-desc">' + escapeHtml(e.description) + '</p>'
+            + '</div>';
+    }).join('');
+}
+
+function spawnHofSparks() {
+    const layer = document.getElementById('hofBurstLayer');
+    if (!layer) return;
+    layer.innerHTML = '';
+    const colors = ['#ff80ab', '#d81b60', '#fbbf24', '#38bdf8', '#c084fc'];
+    for (let i = 0; i < 24; i++) {
+        const sp = document.createElement('span');
+        sp.className = 'hof-spark';
+        const angle = (i / 24) * Math.PI * 2;
+        const dist = 70 + Math.random() * 140;
+        sp.style.setProperty('--tx', Math.round(Math.cos(angle) * dist) + 'px');
+        sp.style.setProperty('--ty', Math.round(Math.sin(angle) * dist) + 'px');
+        sp.style.background = colors[i % colors.length];
+        layer.appendChild(sp);
+    }
+    setTimeout(() => { layer.innerHTML = ''; }, 1000);
+}
+
+async function unlockHallOfFame() {
+    const vault = document.getElementById('hofVaultCard');
+    const stage = document.getElementById('hofStage');
+    if (!vault || !stage) return;
+    if (hofUnlocked) {
+        stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+    }
+    hofUnlocked = true;
+    const entriesPromise = fetchHofEntries();
+    vault.classList.add('unlocking');
+    spawnHofSparks();
+
+    setTimeout(async () => {
+        const entries = await entriesPromise;
+        vault.style.display = 'none';
+        renderHofCards(entries);
+        stage.classList.add('unlocked');
+    }, 680);
+}

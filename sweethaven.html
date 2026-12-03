@@ -223,7 +223,7 @@ function showTab(tabId) {
     document.querySelectorAll('.tab-content').forEach(function(t) { t.style.display = 'none'; });
     document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
     document.getElementById(tabId).style.display = 'block';
-    const map = { ordersTab: 'btnOrders', bookingsTab: 'btnBookings', productsTab: 'btnProducts' };
+    const map = { ordersTab: 'btnOrders', bookingsTab: 'btnBookings', productsTab: 'btnProducts', hofTab: 'btnHof' };
     document.getElementById(map[tabId]).classList.add('active');
 }
 
@@ -554,6 +554,7 @@ function renderDashboardProducts() {
 }
 
 let cropRawDataUrl = '';
+let cropOnApplyCallback = null;
 const cropState = {
     img: null,
     mode: '4:3',
@@ -755,6 +756,7 @@ function openCropperWithDataUrl(dataUrl) {
         applyBtn.addEventListener('click', function () {
             const hdData = exportCroppedHdImage();
             if (!hdData) return;
+            if (typeof cropOnApplyCallback === 'function') { const cb = cropOnApplyCallback; cropOnApplyCallback = null; cb(hdData, getCropCanvasDims()); if (modal) modal.classList.remove('open'); return; }
             base64Image = hdData;
             const o = document.getElementById('imagePreview');
             const info = document.getElementById('imageSizeInfo');
@@ -847,6 +849,188 @@ function clearForm() {
     const si = document.getElementById('imageSizeInfo'); if (si) si.innerText = '';
     renderFlavorTags(); base64Image = '';
 }
+
+// ============ HALL OF FAME OWNER MANAGER ============
+let hofListCache = [];
+let hofEditingId = null;
+let hofBase64Image = '';
+
+function getHofEntriesLocal() {
+    if (hofListCache.length) return hofListCache;
+    try { return JSON.parse(localStorage.getItem('sweetHavenHof') || '[]'); } catch (_) { return []; }
+}
+
+async function refreshHofEntries() {
+    try {
+        const res = await fetch('/api/hall-of-fame');
+        if (res.ok) {
+            const data = await res.json();
+            if (data && Array.isArray(data.entries)) {
+                hofListCache = data.entries;
+                try { localStorage.setItem('sweetHavenHof', JSON.stringify(hofListCache)); } catch (_) {}
+            }
+        }
+    } catch (_) {}
+    renderHofManagerList();
+}
+
+async function saveHofEntriesToCloud(entries) {
+    hofListCache = entries;
+    try { localStorage.setItem('sweetHavenHof', JSON.stringify(entries)); } catch (_) {}
+    try {
+        const res = await fetch('/api/hall-of-fame', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ entries: entries })
+        });
+        if (res.ok) return true;
+        if (res.status === 401) {
+            alert('Cloud session expired. Log in again on live site to sync Hall of Fame.');
+            return false;
+        }
+    } catch (_) {}
+    return true;
+}
+
+function renderHofManagerList() {
+    const listEl = document.getElementById('hofAdminList');
+    if (!listEl) return;
+    const items = getHofEntriesLocal();
+    if (!items.length) {
+        listEl.innerHTML = '<p style="color:#888;">No Hall of Fame legends posted yet.</p>';
+        return;
+    }
+    listEl.innerHTML = items.map((e) => {
+        const img = sanitizeImageUrl(e.image) || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect width='100%25' height='100%25' fill='%23fce4ec'/%3E%3C/svg%3E";
+        return '<div class="dash-product-item">'
+            + '<img src="' + escapeHtml(img) + '" alt="' + escapeHtml(e.name) + '" style="border-radius:50%;object-fit:cover;">'
+            + '<div class="dash-product-info"><h4>' + escapeHtml(e.name) + ' <span style="font-size:0.75rem;color:#d81b60;">(' + escapeHtml(e.badge || 'VIP') + ')</span></h4>'
+            + '<p>' + escapeHtml(e.description) + '</p></div>'
+            + '<div class="dash-actions">'
+            + '<button type="button" class="btn-icon edit" data-hof-edit="' + safeId(e.id) + '">Edit</button>'
+            + '<button type="button" class="btn-icon delete" data-hof-del="' + safeId(e.id) + '">Del</button>'
+            + '</div></div>';
+    }).join('');
+}
+
+function mountHofAdminTab() {
+    const btnProducts = document.getElementById('btnProducts');
+    const productsTab = document.getElementById('productsTab');
+    if (!btnProducts || !productsTab || document.getElementById('btnHof')) return;
+
+    const btnHof = document.createElement('button');
+    btnHof.type = 'button';
+    btnHof.id = 'btnHof';
+    btnHof.className = btnProducts.className.replace(/active/g, '').trim();
+    btnHof.textContent = 'Hall of Fame';
+    btnHof.addEventListener('click', () => switchTab('hofTab'));
+    btnProducts.parentNode.insertBefore(btnHof, btnProducts.nextSibling);
+
+    const hofTab = document.createElement('div');
+    hofTab.id = 'hofTab';
+    hofTab.className = 'tab-content';
+    hofTab.style.display = 'none';
+    hofTab.innerHTML = ''
+        + '<div class="product-manager-layout">'
+        + '  <div class="manager-form">'
+        + '    <h3 style="color:#d81b60;margin-bottom:12px;">Add to Hall of Fame</h3>'
+        + '    <div class="form-group"><label>Customer Name:</label><input type="text" id="hofName" class="form-input" placeholder="e.g., Mary Wanjiku"></div>'
+        + '    <div class="form-group"><label>VIP Badge / Title:</label><input type="text" id="hofBadge" class="form-input" placeholder="e.g., Top VIP Customer" value="Sweet Haven Legend"></div>'
+        + '    <div class="form-group"><label>Description / Celebration Note:</label><textarea id="hofDesc" class="form-input" rows="3" placeholder="e.g., Hosted Bungoma\'s sweetest birthday station with 60 guests!"></textarea></div>'
+        + '    <div class="form-group"><label>Portrait Photo (HD Cropper):</label><input type="file" id="hofImgInput" accept="image/*" class="form-input">'
+        + '      <img id="hofImgPreview" alt="Preview" style="display:none;width:110px;height:110px;border-radius:50%;object-fit:cover;margin:10px auto;border:3px solid #d81b60;">'
+        + '      <div id="hofImgInfo" style="font-size:0.78rem;color:#6e4b59;margin-top:4px;"></div>'
+        + '    </div>'
+        + '    <button type="button" id="hofSaveBtn" class="btn btn-primary" style="width:100%;">Save Hall of Fame Entry</button>'
+        + '    <button type="button" id="hofCancelEditBtn" class="btn" style="width:100%;margin-top:8px;display:none;background:#fce4ec;color:#ad1457;">Cancel Edit</button>'
+        + '  </div>'
+        + '  <div class="manager-list"><h3 style="color:#d81b60;margin-bottom:12px;">Current Hall of Fame</h3><div id="hofAdminList"></div></div>'
+        + '</div>';
+    productsTab.parentNode.insertBefore(hofTab, productsTab.nextSibling);
+
+    document.getElementById('hofImgInput').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const dataUrl = await compressImageFile(file);
+        cropRawDataUrl = dataUrl;
+        const sqBtn = document.querySelector('[data-crop-mode="1:1"]');
+        if (sqBtn) sqBtn.click();
+        cropOnApplyCallback = (hdData, dims) => {
+            hofBase64Image = hdData;
+            const prev = document.getElementById('hofImgPreview');
+            const info = document.getElementById('hofImgInfo');
+            if (prev) { prev.src = hdData; prev.style.display = 'block'; }
+            if (info) info.innerText = 'HD Portrait Ready: ' + dims.outW + 'x' + dims.outH;
+        };
+        openCropperWithDataUrl(dataUrl);
+    });
+
+    document.getElementById('hofSaveBtn').addEventListener('click', async () => {
+        const name = document.getElementById('hofName').value.trim();
+        const badge = document.getElementById('hofBadge').value.trim() || 'Sweet Haven Legend';
+        const description = document.getElementById('hofDesc').value.trim();
+        if (!name || !description) { alert('Enter customer name and description.'); return; }
+        let items = getHofEntriesLocal().slice();
+        if (hofEditingId) {
+            const idx = items.findIndex(x => safeId(x.id) === hofEditingId);
+            if (idx !== -1) {
+                items[idx] = { id: items[idx].id, name, badge, description, image: hofBase64Image || items[idx].image };
+            }
+        } else {
+            items.unshift({ id: 'hof-' + Date.now(), name, badge, description, image: hofBase64Image });
+        }
+        await saveHofEntriesToCloud(items);
+        hofEditingId = null;
+        hofBase64Image = '';
+        document.getElementById('hofName').value = '';
+        document.getElementById('hofDesc').value = '';
+        document.getElementById('hofImgPreview').style.display = 'none';
+        document.getElementById('hofImgInfo').innerText = '';
+        document.getElementById('hofCancelEditBtn').style.display = 'none';
+        renderHofManagerList();
+    });
+
+    document.getElementById('hofCancelEditBtn').addEventListener('click', () => {
+        hofEditingId = null; hofBase64Image = '';
+        document.getElementById('hofName').value = '';
+        document.getElementById('hofDesc').value = '';
+        document.getElementById('hofImgPreview').style.display = 'none';
+        document.getElementById('hofCancelEditBtn').style.display = 'none';
+    });
+
+    document.getElementById('hofAdminList').addEventListener('click', async (e) => {
+        const ed = e.target.closest('[data-hof-edit]');
+        const del = e.target.closest('[data-hof-del]');
+        const items = getHofEntriesLocal().slice();
+        if (ed) {
+            const id = ed.getAttribute('data-hof-edit');
+            const found = items.find(x => safeId(x.id) === id);
+            if (!found) return;
+            hofEditingId = id;
+            hofBase64Image = found.image || '';
+            document.getElementById('hofName').value = found.name || '';
+            document.getElementById('hofBadge').value = found.badge || '';
+            document.getElementById('hofDesc').value = found.description || '';
+            if (found.image) {
+                const prev = document.getElementById('hofImgPreview');
+                prev.src = found.image; prev.style.display = 'block';
+            }
+            document.getElementById('hofCancelEditBtn').style.display = 'block';
+        } else if (del) {
+            const id = del.getAttribute('data-hof-del');
+            const filtered = items.filter(x => safeId(x.id) !== id);
+            await saveHofEntriesToCloud(filtered);
+            renderHofManagerList();
+        }
+    });
+
+    refreshHofEntries();
+}
+
+const hofMountObserver = new MutationObserver(() => mountHofAdminTab());
+hofMountObserver.observe(document.documentElement, { childList: true, subtree: true });
+mountHofAdminTab();
+
 </script>
 </body>
 </html>

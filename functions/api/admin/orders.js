@@ -34,7 +34,7 @@ export async function onRequestPatch(context) {
     try { body = await request.json(); } catch (_) { return json({ error: 'Invalid JSON.' }, 400); }
     const id = cleanText(body.id, 24).replace(/[^A-Za-z0-9-]/g, '');
     const status = cleanText(body.status, 30);
-    const allowed = ['Pending', 'Confirmed', 'Completed', 'Pending Deposit', 'Deposit Paid'];
+    const allowed = ['Pending', 'Paid', 'Confirmed', 'Completed', 'Pending Deposit', 'Deposit Paid'];
     if (!id || !allowed.includes(status)) return json({ error: 'Invalid ID or status.' }, 400);
 
     const raw = await env.DB.get('id:' + id);

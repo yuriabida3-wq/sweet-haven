@@ -116,6 +116,7 @@
       total: total,
       deposit: deposit,
       balance: balance,
+      mpesaReceipt: String(rec.mpesaReceipt || ''),
       trackUrl: String(
         rec.trackUrl ||
           (window.location.origin + '/track.html?id=' + encodeURIComponent(id))
@@ -207,6 +208,7 @@
       if (rec.location) detailRows.push(['Destination', rec.location]);
       if (rec.flavors) detailRows.push(['Flavour', rec.flavors]);
     }
+    if (rec.mpesaReceipt) detailRows.push(['M-Pesa Receipt', rec.mpesaReceipt]);
     if (rec.notes) detailRows.push(['Notes', rec.notes]);
 
     mctx.font = '600 22px "Segoe UI", Arial, sans-serif';
