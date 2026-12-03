@@ -267,29 +267,49 @@ async function submitBooking() {
         + '<a href="track.html?id=' + encodeURIComponent(bookingId) + '" class="btn btn-primary" style="display:block;margin-top:12px;text-decoration:none;text-align:center;">Track Your Booking Live</a>'
         + '<button type="button" class="btn btn-pdf" data-download-pdf="' + escapeHtml(bookingId) + '" style="width:100%;margin-top:10px;">Download PDF Receipt</button>';
 
-    const bkPayModeEl = document.querySelector('input[name="bkPayMode"]:checked');
-    const wantsMpesa = bkPayModeEl ? bkPayModeEl.value === 'mpesa' : false;
-    playCelebration();
-    if (wantsMpesa && deposit > 0) {
-        triggerBookingStkPush(bookingId, phone, deposit, Object.assign({}, record, {
+    startBookingMpesaWaiting(bookingId, phone, deposit, Object.assign({}, record, {
             packagePrice: pkg.price,
             extraGuestsCost: extraGuests * EXTRA_GUEST_PRICE,
             labelsCost: labelsAdded ? LABEL_ADDON_PRICE : 0
         }));
-    }
 }
 
-async function triggerBookingStkPush(bookingId, phone, depositAmount, fullRecord) {
-    const summaryEl = document.getElementById('thankYouSummary');
-    if (!summaryEl) return;
-    let box = document.getElementById('mpesaStatusBox');
-    if (!box) {
-        box = document.createElement('div');
-        box.id = 'mpesaStatusBox';
-        box.className = 'mpesa-status-box';
-        summaryEl.insertBefore(box, summaryEl.firstChild);
-    }
-    box.innerHTML = '<strong>Sending 50% Deposit Prompt...</strong><br>Sending KSh ' + Number(depositAmount).toLocaleString() + ' M-Pesa STK Push to ' + escapeHtml(phone) + '.';
+async function startBookingMpesaWaiting(bookingId, phone, depositAmount, fullRecord) {
+    const waitModal = document.getElementById('mpesaWaitModal');
+    const titleEl = document.getElementById('mpesaWaitTitle');
+    const msgEl = document.getElementById('mpesaWaitMsg');
+    const amtEl = document.getElementById('mpesaWaitAmount');
+    const dotsEl = document.getElementById('mpesaWaitDots');
+    const errEl = document.getElementById('mpesaWaitError');
+    const checkBtn = document.getElementById('mpesaWaitCheckBtn');
+    const retryBtn = document.getElementById('mpesaWaitRetryBtn');
+    const receiptBtn = document.getElementById('mpesaWaitReceiptBtn');
+
+    if (!waitModal) { playCelebration(); return; }
+
+    let pollTimer = null;
+    const stopPoll = () => { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } };
+
+    titleEl.textContent = 'Waiting for M-Pesa PIN';
+    msgEl.textContent = 'Sending 50% booking deposit prompt to ' + phone + '. Check your phone and enter your PIN.';
+    amtEl.textContent = '50% Deposit: KSh ' + Number(depositAmount).toLocaleString();
+    dotsEl.style.display = 'block';
+    errEl.style.display = 'none';
+    retryBtn.style.display = 'none';
+    checkBtn.style.display = 'block';
+    waitModal.classList.add('open');
+
+    receiptBtn.onclick = () => {
+        stopPoll();
+        waitModal.classList.remove('open');
+        const ty = document.getElementById('thankYouModal');
+        if (ty) ty.style.display = 'flex';
+    };
+
+    retryBtn.onclick = () => {
+        stopPoll();
+        startBookingMpesaWaiting(bookingId, phone, depositAmount, fullRecord);
+    };
 
     try {
         const res = await fetch('/api/pay/stk-push', {
@@ -299,12 +319,14 @@ async function triggerBookingStkPush(bookingId, phone, depositAmount, fullRecord
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) {
-            box.className = 'mpesa-status-box warn';
-            box.innerHTML = '<strong>M-Pesa Prompt Notice:</strong> ' + escapeHtml(data.error || 'Could not send prompt right now.') + '<br><span style="font-size:0.78rem;">Your booking (' + escapeHtml(bookingId) + ') is saved. Confirm via WhatsApp below.</span>';
+            dotsEl.style.display = 'none';
+            titleEl.textContent = 'M-Pesa Prompt Notice';
+            errEl.style.display = 'block';
+            errEl.textContent = data.error || 'Could not send M-Pesa deposit prompt right now.';
+            retryBtn.style.display = 'block';
             return;
         }
-        box.innerHTML = '<strong>Check Your Phone for M-Pesa PIN!</strong><br>Enter your PIN to pay the 50% deposit (<strong>KSh ' + Number(data.amount).toLocaleString() + '</strong>).'
-            + '<div style="margin-top:8px;"><button type="button" id="recheckBkMpesaBtn" class="btn btn-primary" style="padding:7px 14px;font-size:0.8rem;">I Have Paid - Check Status</button></div>';
+        msgEl.textContent = 'Prompt sent to ' + phone + '! Waiting for you to enter your M-Pesa PIN...';
 
         const checkOnce = async () => {
             try {
@@ -312,69 +334,42 @@ async function triggerBookingStkPush(bookingId, phone, depositAmount, fullRecord
                 if (!sr.ok) return false;
                 const sd = await sr.json();
                 if (sd.paid) {
-                    box.className = 'mpesa-status-box paid';
-                    box.innerHTML = '<strong>Deposit Confirmed!</strong> Status: <strong>' + escapeHtml(sd.status) + '</strong>'
-                        + (sd.mpesaReceipt ? '<br><strong>M-Pesa Receipt:</strong> ' + escapeHtml(sd.mpesaReceipt) : '');
+                    stopPoll();
+                    waitModal.classList.remove('open');
                     if (window.SweetHavenReceipt && fullRecord) {
                         window.SweetHavenReceipt.save(Object.assign({}, fullRecord, {
                             status: sd.status,
                             mpesaReceipt: sd.mpesaReceipt || ''
                         }));
                     }
+                    playCelebration();
                     return true;
                 }
                 if (sd.failed) {
-                    box.className = 'mpesa-status-box warn';
-                    box.innerHTML = '<strong>Deposit Not Completed:</strong> ' + escapeHtml(sd.message || 'Cancelled or timed out.')
-                        + '<br><button type="button" id="retryBkStkBtn" class="btn btn-primary" style="margin-top:6px;padding:6px 12px;font-size:0.78rem;">Retry M-Pesa Prompt</button>';
-                    const rb = document.getElementById('retryBkStkBtn');
-                    if (rb) rb.onclick = () => triggerBookingStkPush(bookingId, phone, depositAmount, fullRecord);
+                    stopPoll();
+                    dotsEl.style.display = 'none';
+                    titleEl.textContent = 'Deposit Not Completed';
+                    errEl.style.display = 'block';
+                    errEl.textContent = sd.message || 'The M-Pesa prompt was cancelled or timed out.';
+                    retryBtn.style.display = 'block';
                     return true;
                 }
             } catch (_) {}
             return false;
         };
 
-        const btn = document.getElementById('recheckBkMpesaBtn');
-        if (btn) btn.onclick = () => { checkOnce(); };
-
+        checkBtn.onclick = () => { checkOnce(); };
         let tries = 0;
-        const timer = setInterval(async () => {
+        pollTimer = setInterval(async () => {
             tries++;
             const done = await checkOnce();
-            if (done || tries >= 15) clearInterval(timer);
+            if (done || tries >= 20) stopPoll();
         }, 3000);
     } catch (_) {
-        box.className = 'mpesa-status-box warn';
-        box.innerText = 'Network issue sending M-Pesa prompt. Your booking is saved; tap WhatsApp below if needed.';
+        dotsEl.style.display = 'none';
+        titleEl.textContent = 'Connection Issue';
+        errEl.style.display = 'block';
+        errEl.textContent = 'Network issue sending M-Pesa prompt. Tap Retry or view your booking receipt.';
+        retryBtn.style.display = 'block';
     }
-}
-
-function playCelebration() {
-    const overlay = document.getElementById('paymentCelebration');
-    const container = document.getElementById('confettiContainer');
-    container.innerHTML = '';
-    const palette = ['#ff4081', '#d81b60', '#7b1fa2', '#38bdf8', '#fbbf24'];
-    for (let i = 0; i < 55; i++) {
-        const piece = document.createElement('div');
-        piece.className = 'css-confetti';
-        piece.style.left = Math.random() * 100 + '%';
-        piece.style.background = palette[i % palette.length];
-        piece.style.animationDelay = (Math.random() * 0.9) + 's';
-        piece.style.animationDuration = (1.8 + Math.random() * 1.1) + 's';
-        container.appendChild(piece);
-    }
-    overlay.classList.add('active');
-    setTimeout(() => {
-        overlay.classList.remove('active');
-        document.getElementById('thankYouModal').style.display = 'flex';
-    }, 2000);
-}
-
-function sendBookingWhatsApp() {
-    if (currentBookingWhatsApp) window.open(currentBookingWhatsApp, '_blank');
-}
-
-function closeThankYou() {
-    document.getElementById('thankYouModal').style.display = 'none';
 }

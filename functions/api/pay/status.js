@@ -1,4 +1,4 @@
-import { json, cleanText, maskPhone } from '../_utils.js';
+import { json, cleanText, maskPhone, deductStockOnce } from '../_utils.js';
 
 function getPayheroAuth(env) {
   if (env.PAYHERO_BASIC_AUTH) {
@@ -54,6 +54,7 @@ export async function onRequestGet({ request, env }) {
           if (receipt) record.mpesaReceipt = receipt;
           record.paidAt = new Date().toISOString();
           record.updatedAt = record.paidAt;
+          await deductStockOnce(env, record);
           await env.DB.put('id:' + id, JSON.stringify(record));
           return json({
             ok: true,

@@ -88,3 +88,22 @@ export function sameOriginOk(request) {
         return false;
     }
 }
+
+export async function deductStockOnce(env, record) {
+  if (!env.DB || !record || record.stockDeducted || !record.productId) return;
+  const key = record.kind === 'merch' ? 'merch:list' : 'products:list';
+  try {
+    const list = await env.DB.get(key, 'json');
+    if (!Array.isArray(list)) return;
+    const pid = String(record.productId).replace(/[^a-zA-Z0-9_-]/g, '');
+    const idx = list.findIndex((x) => String(x.id || '').replace(/[^a-zA-Z0-9_-]/g, '') === pid);
+    if (idx === -1) return;
+    if (list[idx].stock !== undefined && list[idx].stock !== null && list[idx].stock !== '') {
+      const curr = Math.max(0, Number(list[idx].stock) || 0);
+      const qty = Math.max(1, parseInt(record.qty, 10) || 1);
+      list[idx].stock = Math.max(0, curr - qty);
+      await env.DB.put(key, JSON.stringify(list));
+    }
+    record.stockDeducted = true;
+  } catch (_) {}
+}

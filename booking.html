@@ -704,12 +704,6 @@ html, body { max-width: 100%; overflow-x: hidden; }
 
                         <div class="quote-transport-pill" id="sumTransportNote">Free transport within Bungoma town.</div>
                     </div>
-
-                                        <div class="form-group" style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:14px;padding:12px;">
-                        <label style="color:#166534;font-weight:700;margin-bottom:6px;display:block;">Deposit Payment Method</label>
-                        <label style="display:flex;align-items:center;gap:8px;font-weight:600;color:#14532d;margin-bottom:6px;cursor:pointer;"><input type="radio" name="bkPayMode" value="mpesa" checked> Pay 50% Deposit Now via M-Pesa (STK Push)</label>
-                        <label style="display:flex;align-items:center;gap:8px;font-weight:600;color:#14532d;cursor:pointer;"><input type="radio" name="bkPayMode" value="later"> Reserve Date &amp; Pay Deposit Later</label>
-                    </div>
                     <button type="submit" id="bkSubmitBtn" class="btn btn-primary" style="width:100%;font-size:1.05rem;">Confirm &amp; Send Booking</button>
                 </form>
             </div>
@@ -748,10 +742,9 @@ html, body { max-width: 100%; overflow-x: hidden; }
     <div id="thankYouModal" class="modal-overlay">
         <div class="thank-you-card">
             <h2 class="thank-you-title">Booking Ready</h2>
-            <p class="thank-you-msg">Your booking has been sent to Sweet Haven. Download your PDF receipt or chat on WhatsApp below.</p>
+            <p class="thank-you-msg">Your booking & deposit receipt are ready below.</p>
             <p class="thank-you-sub">A 50% deposit secures your date; balance is due on event day.</p>
             <div class="thank-you-summary" id="thankYouSummary"></div>
-            <button type="button" onclick="sendBookingWhatsApp()" class="btn btn-whatsapp" style="width: 100%; margin-top: 20px;">Send Booking to WhatsApp</button>
             <button type="button" onclick="closeThankYou()" class="btn btn-outline" style="width: 100%; margin-top: 10px; border-color: #ddd; color: #888;">Close</button>
         </div>
     </div>
@@ -766,6 +759,29 @@ html, body { max-width: 100%; overflow-x: hidden; }
             <p class="celebration-subtitle">Sweet moments and fluffy clouds await</p>
             <div class="celebration-progress"><div class="celebration-progress-fill"></div></div>
             <p class="celebration-note">Preparing WhatsApp summary...</p>
+        </div>
+    </div>
+
+    
+    <div id="mpesaWaitModal" class="mpesa-wait-overlay" role="dialog" aria-modal="true" aria-label="Waiting for M-Pesa PIN">
+        <div class="mpesa-wait-card">
+            <div class="mpesa-radar">
+                <div class="mpesa-radar-ring"></div>
+                <div class="mpesa-radar-ring r2"></div>
+                <div class="mpesa-phone-core" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M17 1H7c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm0 18H7V5h10v14z"/></svg>
+                </div>
+            </div>
+            <h3 class="mpesa-wait-title" id="mpesaWaitTitle">Waiting for M-Pesa PIN</h3>
+            <p class="mpesa-wait-msg" id="mpesaWaitMsg">Please check your phone and enter your M-Pesa PIN to complete your payment.</p>
+            <div class="mpesa-wait-pill" id="mpesaWaitAmount">KSh 0</div>
+            <div class="mpesa-dots" id="mpesaWaitDots"><span></span><span></span><span></span></div>
+            <div id="mpesaWaitError" style="display:none;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:12px;padding:10px;font-size:0.82rem;margin-top:12px;"></div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px;">
+                <button type="button" id="mpesaWaitCheckBtn" class="btn btn-primary" style="width:100%;">I Have Entered My PIN - Check Status</button>
+                <button type="button" id="mpesaWaitRetryBtn" class="btn" style="width:100%;display:none;background:#fce4ec;color:#ad1457;">Retry M-Pesa Prompt</button>
+                <button type="button" id="mpesaWaitReceiptBtn" class="btn btn-outline" style="width:100%;border-color:#f48fb1;color:#ad1457;">View Receipt &amp; Tracking Link</button>
+            </div>
         </div>
     </div>
 

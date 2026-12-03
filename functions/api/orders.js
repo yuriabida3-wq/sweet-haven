@@ -7,13 +7,13 @@ export async function onRequestPost(context) {
     let body;
     try { body = await request.json(); } catch (_) { return json({ error: 'Invalid JSON body.' }, 400); }
 
-    const kind = body.kind === 'booking' ? 'booking' : 'order';
+    const kind = body.kind === 'booking' ? 'booking' : (body.kind === 'merch' ? 'merch' : 'order');
     const phone = cleanText(body.phone, 30);
     if (phone.replace(/\D/g, '').length < 9) {
         return json({ error: 'Valid phone number is required.' }, 400);
     }
 
-    const prefix = kind === 'booking' ? 'SHB-' : 'SH-';
+    const prefix = kind === 'booking' ? 'SHB-' : (kind === 'merch' ? 'SHM-' : 'SH-');
     const rawId = cleanText(body.id, 20).replace(/[^A-Za-z0-9-]/g, '');
     const id = rawId.startsWith(prefix) ? rawId : (prefix + Math.floor(1000 + Math.random() * 9000));
     const nowIso = new Date().toISOString();
@@ -51,18 +51,49 @@ export async function onRequestPost(context) {
             updatedAt: nowIso
         };
     } else {
-        const item = cleanText(body.item, 80);
+        let item = cleanText(body.item, 80);
         if (!item) return json({ error: 'Product name is required.' }, 400);
+        const qty = Math.max(1, parseInt(body.qty, 10) || 1);
+        const productId = cleanText(body.productId, 32).replace(/[^A-Za-z0-9_-]/g, '');
+        let total = Math.max(0, Number(body.total) || 0);
+        let presetLabel = cleanText(body.presetLabel, 60);
+
+        if (productId) {
+            const listKey = kind === 'merch' ? 'merch:list' : 'products:list';
+            const list = await env.DB.get(listKey, 'json').catch(() => null);
+            if (Array.isArray(list)) {
+                const catalogItem = list.find((x) => String(x.id || '').replace(/[^A-Za-z0-9_-]/g, '') === productId);
+                if (catalogItem) {
+                    item = cleanText(catalogItem.name, 80);
+                    if (catalogItem.stock !== undefined && catalogItem.stock !== null && catalogItem.stock !== '') {
+                        const avail = Math.max(0, Number(catalogItem.stock) || 0);
+                        if (avail <= 0) return json({ error: item + ' is currently out of stock.' }, 409);
+                        if (qty > avail) return json({ error: 'Only ' + avail + ' left in stock for ' + item + '.' }, 409);
+                    }
+                    const presets = Array.isArray(catalogItem.presets) ? catalogItem.presets : [];
+                    const matchedPreset = presets.find((pr) => Number(pr.qty) === qty && Number(pr.price) > 0);
+                    if (matchedPreset) {
+                        total = Math.round(Number(matchedPreset.price));
+                        presetLabel = cleanText(matchedPreset.label || (qty + ' Pack Preset'), 60);
+                    } else if (Number(catalogItem.price) > 0) {
+                        total = Math.round(Number(catalogItem.price) * qty);
+                    }
+                }
+            }
+        }
+
         record = {
             id,
-            kind: 'order',
+            kind,
+            productId,
             phone,
             item,
             flavor: cleanText(body.flavor, 60),
-            qty: Math.max(1, parseInt(body.qty, 10) || 1),
+            presetLabel,
+            qty,
             type: body.type === 'Delivery' ? 'Delivery' : 'Pickup',
             destination: cleanText(body.destination, 120),
-            total: Math.max(0, Number(body.total) || 0),
+            total,
             status: 'Pending',
             date: new Date().toLocaleString('en-KE'),
             createdAt: nowIso,
@@ -74,5 +105,5 @@ export async function onRequestPost(context) {
     await env.DB.put('id:' + id, JSON.stringify(record));
     await env.DB.put('rec:' + revTs + ':' + id, id);
 
-    return json({ ok: true, id: record.id, status: record.status, createdAt: record.createdAt }, 201);
+    return json({ ok: true, id: record.id, total: record.total, status: record.status, createdAt: record.createdAt }, 201);
 }

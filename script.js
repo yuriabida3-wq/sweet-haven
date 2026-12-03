@@ -97,39 +97,121 @@ function getProducts() {
     return JSON.parse(localStorage.getItem('sweetHavenProducts')) || defaultProducts;
 }
 
+function getMerch() {
+    try { return JSON.parse(localStorage.getItem('sweetHavenMerch')) || []; } catch (_) { return []; }
+}
+
+async function loadMerchFromCloud() {
+    try {
+        const res = await fetch('/api/merch');
+        if (res.ok) {
+            const data = await res.json();
+            if (data && Array.isArray(data.merch)) {
+                try { localStorage.setItem('sweetHavenMerch', JSON.stringify(data.merch)); } catch (_) {}
+                return data.merch;
+            }
+        }
+    } catch (_) {}
+    return getMerch();
+}
+
+function buildCatalogCardHtml(prod, kind) {
+    const flavors = Array.isArray(prod.flavors) ? prod.flavors : [];
+    const presets = Array.isArray(prod.presets) ? prod.presets : [];
+    const pid = safeId(prod.id);
+    const imgUrl = sanitizeImageUrl(prod.image);
+    const hasStock = prod.stock !== undefined && prod.stock !== null && prod.stock !== '';
+    const stockNum = hasStock ? Math.max(0, Number(prod.stock) || 0) : null;
+    const lowThresh = Math.max(1, Number(prod.lowStockThreshold) || 5);
+    const isSoldOut = hasStock && stockNum <= 0;
+    const isLow = hasStock && stockNum > 0 && stockNum <= lowThresh;
+
+    const stockBadge = isSoldOut
+        ? '<div class="stock-badge out">Sold Out</div>'
+        : (isLow ? '<div class="stock-badge low">Only ' + stockNum + ' left!</div>' : '');
+
+    const presetHtml = presets.length > 0
+        ? '<div class="preset-tags">' + presets.map((pr) => '<span class="preset-tag">' + Number(pr.qty) + ' for KSh ' + Number(pr.price).toLocaleString() + '</span>').join('') + '</div>'
+        : '';
+
+    return `
+    <div class="product-card">
+        ${stockBadge}
+        ${prod.offer ? `<div class="badge">${escapeHtml(prod.offer)}</div>` : ''}
+        <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(prod.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="product-img" onerror="this.onerror=null;this.src=FALLBACK_IMG">
+        <h3 class="product-title">${escapeHtml(String(prod.name || '').toUpperCase())}</h3>
+        <p class="product-desc">${escapeHtml(prod.desc)}</p>
+        ${flavors.length > 0 ? `<div class="flavor-tags">${flavors.map(f => `<span class="flavor-tag">${escapeHtml(f)}</span>`).join('')}</div>` : ''}
+        ${presetHtml}
+        <div class="product-price">KSh ${(Number(prod.price) || 0).toLocaleString()}</div>
+        <button type="button" onclick="openOrderModalById('${pid}', '${kind}')" class="btn btn-order" ${isSoldOut ? 'disabled' : ''}>${isSoldOut ? 'Out of Stock' : 'Order &amp; Pay (M-Pesa)'}</button>
+    </div>`;
+}
+
 function renderStoreProducts(products) {
     const grid = document.getElementById('productGrid');
+    if (!grid) return;
     if (!products) products = getProducts();
     if (products.length === 0) {
         grid.innerHTML = '<p style="text-align: center; width: 100%; color: #888;">No products available right now.</p>';
         return;
     }
-    grid.innerHTML = products.map(prod => {
-        const flavors = Array.isArray(prod.flavors) ? prod.flavors : [];
-        const pid = safeId(prod.id);
-        const imgUrl = sanitizeImageUrl(prod.image);
-        return `
-        <div class="product-card">
-            ${prod.offer ? `<div class="badge">${escapeHtml(prod.offer)}</div>` : ''}
-            <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(prod.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="product-img" onerror="this.onerror=null;this.src=FALLBACK_IMG"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'%3E%3Crect width='100%25' height='100%25' fill='%23fce4ec'/%3E%3Ctext x='50%25' y='52%25' dominant-baseline='middle' text-anchor='middle' fill='%23d81b60' font-family='sans-serif' font-size='18'%3ESweet Haven%3C/text%3E%3C/svg%3E\"">
-            <h3 class="product-title">${escapeHtml(String(prod.name || '').toUpperCase())}</h3>
-            <p class="product-desc">🍭 ${escapeHtml(prod.desc)}</p>
-            ${flavors.length > 0 ? `<div class="flavor-tags">${flavors.map(f => `<span class="flavor-tag">${escapeHtml(f)}</span>`).join('')}</div>` : ''}
-            <div class="product-price">KSh ${Number(prod.price) || 0}</div>
-            <button onclick="openOrderModalById('${pid}')" class="btn btn-order">Order Now →</button>
-        </div>`;
-    }).join('');
+    grid.innerHTML = products.map((p) => buildCatalogCardHtml(p, 'order')).join('');
 }
 
-function openOrderModalById(id) {
-    const prod = getProducts().find(p => safeId(p.id) === id);
+function renderStoreMerch(merchList) {
+    const grid = document.getElementById('merchGrid');
+    if (!grid) return;
+    const list = Array.isArray(merchList) ? merchList : getMerch();
+    if (!list.length) {
+        grid.innerHTML = '<p style="text-align: center; width: 100%; color: #888;">Official Sweet Haven merchandise dropping soon!</p>';
+        return;
+    }
+    grid.innerHTML = list.map((m) => buildCatalogCardHtml(m, 'merch')).join('');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    renderStoreMerch(getMerch());
+    loadMerchFromCloud().then((freshMerch) => {
+        renderStoreMerch(freshMerch);
+    });
+});
+
+let selectedPresetLabel = '';
+
+function openOrderModalById(id, kind) {
+    const itemKind = kind === 'merch' ? 'merch' : 'order';
+    const source = itemKind === 'merch' ? getMerch() : getProducts();
+    const prod = source.find(p => safeId(p.id) === id);
     if (!prod) return;
-    openOrderModal(prod.name, prod.price, prod.flavors || []);
+    if (prod.stock !== undefined && prod.stock !== null && prod.stock !== '' && Number(prod.stock) <= 0) {
+        alert('Sorry, this item is currently out of stock.');
+        return;
+    }
+    openOrderModal(prod.name, prod.price, prod.flavors || [], {
+        id: safeId(prod.id),
+        kind: itemKind,
+        stock: prod.stock,
+        lowStockThreshold: prod.lowStockThreshold,
+        presets: Array.isArray(prod.presets) ? prod.presets : []
+    });
 }
 
-function openOrderModal(productName, price, flavors) {
-    currentProduct = { name: productName, price: Number(price) || 0, flavors: Array.isArray(flavors) ? flavors : [] };
+function openOrderModal(productName, price, flavors, meta) {
+    const info = meta || {};
+    const hasStock = info.stock !== undefined && info.stock !== null && info.stock !== '';
+    currentProduct = {
+        id: info.id || '',
+        kind: info.kind || 'order',
+        name: productName,
+        price: Number(price) || 0,
+        flavors: Array.isArray(flavors) ? flavors : [],
+        presets: Array.isArray(info.presets) ? info.presets : [],
+        stock: hasStock ? Math.max(0, Number(info.stock) || 0) : null,
+        lowStockThreshold: Math.max(1, Number(info.lowStockThreshold) || 5)
+    };
     currentFlavor = '';
+    selectedPresetLabel = '';
     quantity = 1;
     document.getElementById('modalProductName').value = productName;
     document.getElementById('modalQuantity').value = 1;
@@ -137,6 +219,62 @@ function openOrderModal(productName, price, flavors) {
     document.getElementById('modalDestination').value = '';
     document.getElementById('destinationGroup').style.display = 'none';
     document.querySelector('input[name="orderType"][value="Pickup"]').checked = true;
+
+    const stockAlert = document.getElementById('modalStockAlert');
+    if (stockAlert) {
+        if (currentProduct.stock !== null && currentProduct.stock <= currentProduct.lowStockThreshold) {
+            stockAlert.style.display = 'block';
+            stockAlert.textContent = 'Low Stock Alert: Only ' + currentProduct.stock + ' remaining!';
+        } else {
+            stockAlert.style.display = 'none';
+        }
+    }
+
+    const presetGroup = document.getElementById('presetGroup');
+    const presetOptions = document.getElementById('presetOptions');
+    if (presetGroup && presetOptions) {
+        const availablePresets = currentProduct.presets.filter(
+            (pr) => currentProduct.stock === null || Number(pr.qty) <= currentProduct.stock
+        );
+        if (availablePresets.length > 0) {
+            presetGroup.style.display = 'block';
+            presetOptions.innerHTML = '';
+            const singleBtn = document.createElement('button');
+            singleBtn.type = 'button';
+            singleBtn.className = 'preset-chip active';
+            singleBtn.textContent = 'Single (1 for KSh ' + currentProduct.price + ')';
+            singleBtn.addEventListener('click', () => {
+                presetOptions.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('active'));
+                singleBtn.classList.add('active');
+                quantity = 1;
+                selectedPresetLabel = '';
+                document.getElementById('modalQuantity').value = 1;
+                updateTotal();
+            });
+            presetOptions.appendChild(singleBtn);
+
+            availablePresets.forEach((pr) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'preset-chip';
+                const q = Math.max(1, Number(pr.qty) || 1);
+                const p = Math.max(0, Number(pr.price) || 0);
+                b.textContent = (pr.label ? pr.label + ': ' : '') + q + ' for KSh ' + p.toLocaleString();
+                b.addEventListener('click', () => {
+                    presetOptions.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('active'));
+                    b.classList.add('active');
+                    quantity = q;
+                    selectedPresetLabel = pr.label || (q + ' Pack');
+                    document.getElementById('modalQuantity').value = q;
+                    updateTotal();
+                });
+                presetOptions.appendChild(b);
+            });
+        } else {
+            presetGroup.style.display = 'none';
+            presetOptions.innerHTML = '';
+        }
+    }
 
     const flavorGroup = document.getElementById('flavorGroup');
     const flavorOptions = document.getElementById('flavorOptions');
@@ -168,27 +306,62 @@ function selectFlavor(flavor, btn) {
 }
 
 function closeOrderModal() { document.getElementById('orderModal').style.display = 'none'; }
-function changeQty(amount) { quantity += amount; if (quantity < 1) quantity = 1; document.getElementById('modalQuantity').value = quantity; updateTotal(); }
+
+function changeQty(amount) {
+    quantity += amount;
+    if (quantity < 1) quantity = 1;
+    if (currentProduct.stock !== null && quantity > currentProduct.stock) {
+        quantity = currentProduct.stock;
+        alert('Only ' + currentProduct.stock + ' left in stock.');
+    }
+    document.getElementById('modalQuantity').value = quantity;
+    const presetOptions = document.getElementById('presetOptions');
+    if (presetOptions) {
+        presetOptions.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('active'));
+    }
+    selectedPresetLabel = '';
+    updateTotal();
+}
+
 function toggleDestination() { const type = document.querySelector('input[name="orderType"]:checked').value; document.getElementById('destinationGroup').style.display = (type === 'Delivery') ? 'block' : 'none'; }
-function updateTotal() { let baseTotal = currentProduct.price * quantity; document.getElementById('modalTotalPrice').innerText = (currentProduct.price === 0) ? 'To be confirmed' : 'KSh ' + baseTotal; }
+
+function computeCurrentOrderTotal() {
+    const presets = Array.isArray(currentProduct.presets) ? currentProduct.presets : [];
+    const matched = presets.find((pr) => Number(pr.qty) === quantity && Number(pr.price) > 0);
+    if (matched) return { total: Number(matched.price), presetLabel: matched.label || (quantity + ' Pack Preset') };
+    return { total: currentProduct.price * quantity, presetLabel: '' };
+}
+
+function updateTotal() {
+    const calc = computeCurrentOrderTotal();
+    document.getElementById('modalTotalPrice').innerText = (currentProduct.price === 0 && calc.total === 0)
+        ? 'To be confirmed'
+        : ('KSh ' + calc.total.toLocaleString() + (calc.presetLabel ? ' (Bundle Applied)' : ''));
+}
 
 async function submitOrder() {
     const qty = parseInt(document.getElementById('modalQuantity').value, 10) || 1;
     const phone = document.getElementById('modalPhone').value.trim();
     const orderType = document.querySelector('input[name="orderType"]:checked').value;
     const destination = document.getElementById('modalDestination').value.trim();
-    const total = currentProduct.price * qty;
-    const receiptId = 'SH-' + Math.floor(1000 + Math.random() * 9000);
-    if (phone === '') { alert('Please enter your phone number.'); return; }
+    const calc = computeCurrentOrderTotal();
+    const total = calc.total;
+    const prefix = currentProduct.kind === 'merch' ? 'SHM-' : 'SH-';
+    const receiptId = prefix + Math.floor(1000 + Math.random() * 9000);
+
+    if (phone.replace(/\D/g, '').length < 9) { alert('Please enter a valid Kenyan M-Pesa phone number.'); return; }
     if (orderType === 'Delivery' && destination === '') { alert('Please enter your delivery destination.'); return; }
-    if (currentProduct.flavors.length > 0 && !currentFlavor) { alert('Please choose your favorite flavor 🍬'); return; }
+    if (currentProduct.flavors.length > 0 && !currentFlavor) { alert('Please choose your favorite flavor.'); return; }
+    if (currentProduct.stock !== null && qty > currentProduct.stock) { alert('Only ' + currentProduct.stock + ' left in stock.'); return; }
 
     const orderRecord = {
         id: receiptId,
-        kind: 'order',
+        kind: currentProduct.kind || 'order',
+        productId: currentProduct.id || '',
         phone,
         item: currentProduct.name,
         flavor: currentFlavor,
+        presetLabel: calc.presetLabel,
         qty,
         type: orderType,
         destination,
@@ -197,42 +370,43 @@ async function submitOrder() {
         date: new Date().toLocaleString()
     };
 
-    let orders = JSON.parse(localStorage.getItem('sweetHavenOrders')) || [];
-    orders.push(orderRecord);
-    localStorage.setItem('sweetHavenOrders', JSON.stringify(orders));
-
     try {
-        await fetch('/api/orders', {
+        const res = await fetch('/api/orders', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(orderRecord)
         });
+        if (res.status === 409) {
+            const errData = await res.json().catch(() => ({}));
+            alert(errData.error || 'Insufficient stock for this item.');
+            return;
+        }
+        if (res.ok) {
+            const srv = await res.json().catch(() => ({}));
+            if (typeof srv.total === 'number') orderRecord.total = srv.total;
+        }
+    } catch (_) {}
+
+    try {
+        let orders = JSON.parse(localStorage.getItem('sweetHavenOrders')) || [];
+        orders.push(orderRecord);
+        localStorage.setItem('sweetHavenOrders', JSON.stringify(orders));
     } catch (_) {}
 
     const trackUrl = window.location.origin + '/track.html?id=' + encodeURIComponent(receiptId);
 
-    let message = '*SWEET HAVEN RECEIPT*\n----------------------------\n*Order ID:* ' + receiptId
-        + '\n*Customer Phone:* ' + phone
-        + '\n*Item:* ' + currentProduct.name
-        + (currentFlavor ? '\n*Flavor:* ' + currentFlavor : '')
-        + '\n*Quantity:* ' + qty
-        + '\n*Order Type:* ' + orderType
-        + (orderType === 'Delivery' ? '\n*Destination:* ' + destination + '\n*Delivery Fee:* To be confirmed' : '')
-        + (currentProduct.price > 0 ? '\n*Total Amount:* KSh ' + total : '')
-        + '\n----------------------------\n*Track Order:* ' + trackUrl;
-
-    if (window.SweetHavenReceipt) { window.SweetHavenReceipt.save(orderRecord); }
     const summaryEl = document.getElementById('thankYouSummary');
+    if (window.SweetHavenReceipt) { window.SweetHavenReceipt.save(orderRecord); }
     if (summaryEl) {
         summaryEl.innerHTML =
             '<div style="text-align:center;margin-bottom:8px;"><img src="logo3.webp" onerror="this.onerror=null;this.src=\'logo3.png\'" alt="Sweet Haven" style="width:46px;height:46px;border-radius:50%;object-fit:cover;"><div style="font-weight:700;color:#d81b60;">Sweet Haven Official Receipt</div></div>'
             + '<div style="text-align:left;font-size:0.86rem;line-height:1.55;">'
             + '<strong>Order ID:</strong> ' + escapeHtml(receiptId) + '<br>'
-            + '<strong>Item:</strong> ' + escapeHtml(currentProduct.name) + (currentFlavor ? ' (' + escapeHtml(currentFlavor) + ')' : '') + ' &times; ' + qty + '<br>'
+            + '<strong>Item:</strong> ' + escapeHtml(currentProduct.name) + (currentFlavor ? ' (' + escapeHtml(currentFlavor) + ')' : '') + ' &times; ' + qty + (calc.presetLabel ? ' [' + escapeHtml(calc.presetLabel) + ']' : '') + '<br>'
             + '<strong>Phone:</strong> ' + escapeHtml(phone) + '<br>'
             + '<strong>Type:</strong> ' + escapeHtml(orderType) + (destination ? ' (' + escapeHtml(destination) + ')' : '') + '<br>'
-            + '<strong>Total:</strong> ' + (currentProduct.price > 0 ? 'KSh ' + total : 'To be confirmed') + '<br>'
-            + '<strong>Status:</strong> Received by Sweet Haven</div>'
+            + '<strong>Total:</strong> ' + (orderRecord.total > 0 ? 'KSh ' + orderRecord.total.toLocaleString() : 'To be confirmed') + '<br>'
+            + '<strong>Status:</strong> <span id="receiptLiveStatus">' + escapeHtml(orderRecord.status) + '</span></div>'
             + '<div class="track-share-box">'
             + '<div class="track-share-head"><span class="track-share-dot"></span><span>Sweet Haven Live Tracking</span></div>'
             + '<div class="track-share-sub">Copy &amp; save your link to check status anytime:</div>'
@@ -244,13 +418,11 @@ async function submitOrder() {
             + '<button type="button" class="btn btn-pdf" data-download-pdf="' + escapeHtml(receiptId) + '" style="width:100%;margin-top:10px;">Download PDF Receipt</button>';
     }
 
-    currentOrderWhatsApp = 'https://wa.me/254740503058?text=' + encodeURIComponent(message);
-    const payModeEl = document.querySelector('input[name="payMode"]:checked');
-    const wantsMpesa = payModeEl ? payModeEl.value === 'mpesa' : false;
     closeOrderModal();
-    playPaymentCelebration();
-    if (wantsMpesa && total > 0) {
-        triggerMpesaStkPush(receiptId, phone, total, orderRecord);
+    if (orderRecord.total > 0) {
+        startMpesaWaitingFlow(receiptId, phone, orderRecord.total, orderRecord);
+    } else {
+        playPaymentCelebration();
     }
 }
 
@@ -330,17 +502,42 @@ function closeThankYou() { document.getElementById('thankYouModal').style.displa
   observer.observe(document.documentElement, { childList: true, subtree: true });
 })();
 
-async function triggerMpesaStkPush(orderId, phone, amount, baseRecord) {
-    const summaryEl = document.getElementById('thankYouSummary');
-    if (!summaryEl) return;
-    let box = document.getElementById('mpesaStatusBox');
-    if (!box) {
-        box = document.createElement('div');
-        box.id = 'mpesaStatusBox';
-        box.className = 'mpesa-status-box';
-        summaryEl.insertBefore(box, summaryEl.firstChild);
-    }
-    box.innerHTML = '<strong>Sending M-Pesa Prompt...</strong><br>Sending KSh ' + Number(amount).toLocaleString() + ' STK Push to ' + escapeHtml(phone) + '.';
+async function startMpesaWaitingFlow(orderId, phone, amount, baseRecord) {
+    const waitModal = document.getElementById('mpesaWaitModal');
+    const titleEl = document.getElementById('mpesaWaitTitle');
+    const msgEl = document.getElementById('mpesaWaitMsg');
+    const amtEl = document.getElementById('mpesaWaitAmount');
+    const dotsEl = document.getElementById('mpesaWaitDots');
+    const errEl = document.getElementById('mpesaWaitError');
+    const checkBtn = document.getElementById('mpesaWaitCheckBtn');
+    const retryBtn = document.getElementById('mpesaWaitRetryBtn');
+    const receiptBtn = document.getElementById('mpesaWaitReceiptBtn');
+
+    if (!waitModal) { playPaymentCelebration(); return; }
+
+    let pollTimer = null;
+    const stopPoll = () => { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } };
+
+    titleEl.textContent = 'Waiting for M-Pesa PIN';
+    msgEl.textContent = 'Sending M-Pesa prompt to ' + phone + '. Check your phone screen and enter your PIN.';
+    amtEl.textContent = 'Amount: KSh ' + Number(amount).toLocaleString();
+    dotsEl.style.display = 'block';
+    errEl.style.display = 'none';
+    retryBtn.style.display = 'none';
+    checkBtn.style.display = 'block';
+    waitModal.classList.add('open');
+
+    receiptBtn.onclick = () => {
+        stopPoll();
+        waitModal.classList.remove('open');
+        const ty = document.getElementById('thankYouModal');
+        if (ty) ty.style.display = 'flex';
+    };
+
+    retryBtn.onclick = () => {
+        stopPoll();
+        startMpesaWaitingFlow(orderId, phone, amount, baseRecord);
+    };
 
     try {
         const res = await fetch('/api/pay/stk-push', {
@@ -350,12 +547,14 @@ async function triggerMpesaStkPush(orderId, phone, amount, baseRecord) {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) {
-            box.className = 'mpesa-status-box warn';
-            box.innerHTML = '<strong>M-Pesa Prompt Notice:</strong> ' + escapeHtml(data.error || 'Could not send prompt right now.') + '<br><span style="font-size:0.78rem;">Your order (' + escapeHtml(orderId) + ') is saved. You can confirm via WhatsApp below.</span>';
+            dotsEl.style.display = 'none';
+            titleEl.textContent = 'M-Pesa Prompt Notice';
+            errEl.style.display = 'block';
+            errEl.textContent = data.error || 'Could not send M-Pesa prompt right now.';
+            retryBtn.style.display = 'block';
             return;
         }
-        box.innerHTML = '<strong>Check Your Phone for M-Pesa PIN!</strong><br>Enter your PIN to pay <strong>KSh ' + Number(data.amount).toLocaleString() + '</strong>. Waiting for confirmation...'
-            + '<div style="margin-top:8px;"><button type="button" id="recheckMpesaBtn" class="btn btn-primary" style="padding:7px 14px;font-size:0.8rem;">I Have Paid - Check Status</button></div>';
+        msgEl.textContent = 'Prompt sent to ' + phone + '! Waiting for you to enter your M-Pesa PIN...';
 
         const checkOnce = async () => {
             try {
@@ -363,41 +562,47 @@ async function triggerMpesaStkPush(orderId, phone, amount, baseRecord) {
                 if (!sr.ok) return false;
                 const sd = await sr.json();
                 if (sd.paid) {
-                    box.className = 'mpesa-status-box paid';
-                    box.innerHTML = '<strong>Payment Confirmed!</strong> Status: <strong>' + escapeHtml(sd.status) + '</strong>'
-                        + (sd.mpesaReceipt ? '<br><strong>M-Pesa Receipt:</strong> ' + escapeHtml(sd.mpesaReceipt) : '');
+                    stopPoll();
+                    waitModal.classList.remove('open');
+                    const statusSpan = document.getElementById('receiptLiveStatus');
+                    if (statusSpan) {
+                        statusSpan.textContent = sd.status + (sd.mpesaReceipt ? ' (M-Pesa: ' + sd.mpesaReceipt + ')' : '');
+                    }
                     if (window.SweetHavenReceipt && baseRecord) {
                         window.SweetHavenReceipt.save(Object.assign({}, baseRecord, {
                             status: sd.status,
                             mpesaReceipt: sd.mpesaReceipt || ''
                         }));
                     }
+                    playPaymentCelebration();
                     return true;
                 }
                 if (sd.failed) {
-                    box.className = 'mpesa-status-box warn';
-                    box.innerHTML = '<strong>Payment Not Completed:</strong> ' + escapeHtml(sd.message || 'Cancelled or timed out.')
-                        + '<br><button type="button" id="retryStkBtn" class="btn btn-primary" style="margin-top:6px;padding:6px 12px;font-size:0.78rem;">Retry M-Pesa Prompt</button>';
-                    const rb = document.getElementById('retryStkBtn');
-                    if (rb) rb.onclick = () => triggerMpesaStkPush(orderId, phone, amount, baseRecord);
+                    stopPoll();
+                    dotsEl.style.display = 'none';
+                    titleEl.textContent = 'Payment Not Completed';
+                    errEl.style.display = 'block';
+                    errEl.textContent = sd.message || 'The M-Pesa prompt was cancelled or timed out.';
+                    retryBtn.style.display = 'block';
                     return true;
                 }
             } catch (_) {}
             return false;
         };
 
-        const btn = document.getElementById('recheckMpesaBtn');
-        if (btn) btn.onclick = () => { checkOnce(); };
-
+        checkBtn.onclick = () => { checkOnce(); };
         let tries = 0;
-        const timer = setInterval(async () => {
+        pollTimer = setInterval(async () => {
             tries++;
             const done = await checkOnce();
-            if (done || tries >= 15) clearInterval(timer);
+            if (done || tries >= 20) stopPoll();
         }, 3000);
     } catch (_) {
-        box.className = 'mpesa-status-box warn';
-        box.innerText = 'Network issue sending M-Pesa prompt. Your order is saved; tap WhatsApp below if needed.';
+        dotsEl.style.display = 'none';
+        titleEl.textContent = 'Connection Issue';
+        errEl.style.display = 'block';
+        errEl.textContent = 'Network issue sending M-Pesa prompt. Tap Retry or view your receipt.';
+        retryBtn.style.display = 'block';
     }
 }
 

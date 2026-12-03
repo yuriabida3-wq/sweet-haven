@@ -223,7 +223,7 @@ function showTab(tabId) {
     document.querySelectorAll('.tab-content').forEach(function(t) { t.style.display = 'none'; });
     document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
     document.getElementById(tabId).style.display = 'block';
-    const map = { ordersTab: 'btnOrders', bookingsTab: 'btnBookings', productsTab: 'btnProducts', hofTab: 'btnHof' };
+    const map = { ordersTab: 'btnOrders', bookingsTab: 'btnBookings', productsTab: 'btnProducts', merchTab: 'btnMerch', hofTab: 'btnHof' };
     document.getElementById(map[tabId]).classList.add('active');
 }
 
@@ -543,14 +543,47 @@ function exportCSV() {
 }
 
 // ============ PRODUCTS & <= 20 KB IMAGE COMPRESSION ============
+function parsePresetsInput(str) {
+    return String(str || '').split(/[,\n]+/).map(function(part) {
+        const m = part.trim().match(/^(\d+)\s*[:=]\s*(\d+(?:\.\d+)?)(?:\s*\(([^)]+)\))?$/);
+        if (!m) return null;
+        return { qty: parseInt(m[1], 10), price: Math.round(Number(m[2])), label: (m[3] || '').trim() };
+    }).filter(Boolean);
+}
+
+function formatPresetsInput(presets) {
+    if (!Array.isArray(presets) || !presets.length) return '';
+    return presets.map(function(pr) {
+        return pr.qty + ':' + pr.price + (pr.label ? ' (' + pr.label + ')' : '');
+    }).join(', ');
+}
+
 function renderDashboardProducts() {
     const c = document.getElementById('dashboardProductList'), prods = getProducts();
+    if (!c) return;
     if (!prods.length) { c.innerHTML = '<p style="color:#888;">No products added yet.</p>'; return; }
     c.innerHTML = prods.map(function(p) {
         const tags = (Array.isArray(p.flavors) && p.flavors.length)
             ? '<div style="margin-top:6px;">' + p.flavors.map(function(f) { return '<span class="flavor-manager-tag" style="font-size:0.65rem;padding:4px 8px;">' + escapeHtml(f) + '</span>'; }).join(' ') + '</div>' : '';
-        return '<div class="dash-product-item"><img src="' + escapeHtml(sanitizeImageUrl(p.image)) + '" alt="' + escapeHtml(p.name) + '" referrerpolicy="no-referrer"><div class="dash-product-info"><h4>' + escapeHtml(p.name) + ' - KSh ' + (Number(p.price) || 0) + '</h4><p>' + escapeHtml(p.desc) + (p.offer ? ' | <strong>' + escapeHtml(p.offer) + '</strong>' : '') + '</p>' + tags + '</div><div class="dash-actions"><button class="btn-icon edit" onclick="editProduct(\'' + safeId(p.id) + '\')">✏️</button><button class="btn-icon delete" onclick="deleteProduct(\'' + safeId(p.id) + '\')">🗑️</button></div></div>';
+        const presets = (Array.isArray(p.presets) && p.presets.length)
+            ? '<div style="margin-top:4px;font-size:0.74rem;color:#ad1457;"><strong>Presets:</strong> ' + p.presets.map(function(pr) { return Number(pr.qty) + ' for KSh ' + Number(pr.price); }).join(' | ') + '</div>' : '';
+        const hasStock = p.stock !== undefined && p.stock !== null && p.stock !== '';
+        const stk = hasStock ? Number(p.stock) : null;
+        const low = Math.max(1, Number(p.lowStockThreshold) || 5);
+        const stockTag = hasStock
+            ? '<div style="margin-top:5px;font-size:0.75rem;font-weight:700;color:' + (stk <= 0 ? '#dc2626' : (stk <= low ? '#d97706' : '#059669')) + ';">Stock: ' + stk + (stk <= low ? (stk <= 0 ? ' (OUT OF STOCK)' : ' (LOW STOCK ALERT)') : '') + ' <button type="button" onclick="adjustProductStock(\'' + safeId(p.id) + '\', -1)" style="padding:1px 7px;margin-left:4px;border-radius:6px;border:1px solid #ccc;cursor:pointer;">-</button> <button type="button" onclick="adjustProductStock(\'' + safeId(p.id) + '\', 1)" style="padding:1px 7px;border-radius:6px;border:1px solid #ccc;cursor:pointer;">+</button></div>'
+            : '<div style="margin-top:5px;font-size:0.74rem;color:#6b7280;">Stock: Unlimited</div>';
+        return '<div class="dash-product-item"><img src="' + escapeHtml(sanitizeImageUrl(p.image)) + '" alt="' + escapeHtml(p.name) + '" referrerpolicy="no-referrer"><div class="dash-product-info"><h4>' + escapeHtml(p.name) + ' - KSh ' + (Number(p.price) || 0) + '</h4><p>' + escapeHtml(p.desc) + (p.offer ? ' | <strong>' + escapeHtml(p.offer) + '</strong>' : '') + '</p>' + tags + presets + stockTag + '</div><div class="dash-actions"><button class="btn-icon edit" onclick="editProduct(\'' + safeId(p.id) + '\')">Edit</button><button class="btn-icon delete" onclick="deleteProduct(\'' + safeId(p.id) + '\')">Del</button></div></div>';
     }).join('');
+}
+
+async function adjustProductStock(id, delta) {
+    let prods = getProducts();
+    const idx = prods.findIndex(function(p) { return safeId(p.id) === id; });
+    if (idx === -1) return;
+    const curr = Number(prods[idx].stock) || 0;
+    prods[idx].stock = Math.max(0, curr + delta);
+    if (await saveProductsToCloud(prods)) renderDashboardProducts();
 }
 
 let cropRawDataUrl = '';
@@ -569,11 +602,11 @@ const cropState = {
 };
 
 function getCropCanvasDims() {
-    if (cropState.mode === '1:1') return { cw: 600, ch: 600, outW: 1080, outH: 1080 };
+    if (cropState.mode === '1:1') return { cw: 600, ch: 600, outW: 1200, outH: 1200 };
     if (cropState.mode === 'full' && cropState.img) {
         const nw = cropState.img.naturalWidth || 1280;
         const nh = cropState.img.naturalHeight || 960;
-        const scale = Math.min(1, 1280 / Math.max(nw, nh));
+        const scale = Math.min(1, 1440 / Math.max(nw, nh));
         const outW = Math.max(1, Math.round(nw * scale));
         const outH = Math.max(1, Math.round(nh * scale));
         const pScale = Math.min(680 / nw, 510 / nh);
@@ -657,9 +690,9 @@ function exportCroppedHdImage() {
         ctx.drawImage(cropState.img, dx * factor, dy * factor, drawW * factor, drawH * factor);
     }
 
-    let data = out.toDataURL('image/webp', 0.94);
+    let data = out.toDataURL('image/webp', 0.96);
     if (!data.startsWith('data:image/webp')) {
-        data = out.toDataURL('image/jpeg', 0.94);
+        data = out.toDataURL('image/jpeg', 0.96);
     }
     return data;
 }
@@ -810,20 +843,26 @@ async function saveProduct() {
     try {
         const name = document.getElementById('prodName').value.trim(), price = document.getElementById('prodPrice').value.trim(),
               desc = document.getElementById('prodDesc').value.trim(), offer = document.getElementById('prodOffer').value.trim();
+        const stockRaw = document.getElementById('prodStock') ? document.getElementById('prodStock').value.trim() : '';
+        const lowRaw = document.getElementById('prodLowStock') ? document.getElementById('prodLowStock').value.trim() : '5';
+        const presetsRaw = document.getElementById('prodPresets') ? document.getElementById('prodPresets').value.trim() : '';
         if (!name || !price) { alert('Enter product name and price.'); return; }
         let prods = getProducts(), img = base64Image;
         if (!img) {
             if (editingProductId) { const ex = prods.find(function(p) { return safeId(p.id) === editingProductId; }); if (ex) img = ex.image; }
             else img = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'%3E%3Crect width='100%25' height='100%25' fill='%23fce4ec'/%3E%3Ctext x='50%25' y='52%25' dominant-baseline='middle' text-anchor='middle' fill='%23d81b60' font-family='sans-serif' font-size='18'%3ESweet Haven%3C/text%3E%3C/svg%3E";
         }
+        const stockVal = stockRaw === '' ? null : Math.max(0, parseInt(stockRaw, 10) || 0);
+        const lowVal = Math.max(1, parseInt(lowRaw, 10) || 5);
+        const presetsArr = parsePresetsInput(presetsRaw);
         if (editingProductId) {
             const idx = prods.findIndex(function(p) { return safeId(p.id) === editingProductId; });
-            if (idx !== -1) prods[idx] = { ...prods[idx], name: name, price: Number(price), desc: desc, offer: offer, flavors: [...editingFlavors], image: img };
+            if (idx !== -1) prods[idx] = { ...prods[idx], name: name, price: Number(price), desc: desc, offer: offer, flavors: [...editingFlavors], presets: presetsArr, stock: stockVal, lowStockThreshold: lowVal, image: img };
         } else {
-            prods.push({ id: 'p' + Date.now(), name: name, price: Number(price), desc: desc, offer: offer, flavors: [...editingFlavors], image: img });
+            prods.push({ id: 'p' + Date.now(), name: name, price: Number(price), desc: desc, offer: offer, flavors: [...editingFlavors], presets: presetsArr, stock: stockVal, lowStockThreshold: lowVal, image: img });
         }
         if (!(await saveProductsToCloud(prods))) return;
-        clearForm(); renderDashboardProducts(); alert('✅ Product saved to cloud!');
+        clearForm(); renderDashboardProducts(); alert('Product saved to cloud!');
     } finally { if (saveBtn) { saveBtn.disabled = false; saveBtn.innerText = 'Save Product'; } }
 }
 
@@ -832,6 +871,9 @@ function editProduct(id) {
     editingProductId = id; document.getElementById('formTitle').innerText = 'Edit Product';
     document.getElementById('prodName').value = p.name; document.getElementById('prodPrice').value = p.price;
     document.getElementById('prodDesc').value = p.desc; document.getElementById('prodOffer').value = p.offer || '';
+    if (document.getElementById('prodStock')) document.getElementById('prodStock').value = (p.stock !== undefined && p.stock !== null) ? p.stock : '';
+    if (document.getElementById('prodLowStock')) document.getElementById('prodLowStock').value = p.lowStockThreshold || 5;
+    if (document.getElementById('prodPresets')) document.getElementById('prodPresets').value = formatPresetsInput(p.presets);
     editingFlavors = [...(p.flavors || [])]; renderFlavorTags();
     const pr = document.getElementById('imagePreview'); pr.src = sanitizeImageUrl(p.image); pr.style.display = 'block';
     base64Image = ''; document.querySelector('.manager-form').scrollIntoView({ behavior: 'smooth' });
@@ -840,11 +882,14 @@ async function deleteProduct(id) {
     if (!confirm('Delete this product?')) return;
     let prods = getProducts().filter(function(p) { return safeId(p.id) !== id; });
     if (!(await saveProductsToCloud(prods))) return;
-    renderDashboardProducts(); alert('✅ Product deleted from cloud!');
+    renderDashboardProducts(); alert('Product deleted from cloud!');
 }
 function clearForm() {
     editingProductId = null; editingFlavors = []; document.getElementById('formTitle').innerText = 'Add New Product';
-    ['prodName', 'prodPrice', 'prodDesc', 'prodOffer', 'flavorInput', 'prodImage'].forEach(function(id) { document.getElementById(id).value = ''; });
+    ['prodName', 'prodPrice', 'prodDesc', 'prodOffer', 'flavorInput', 'prodImage', 'prodStock', 'prodPresets'].forEach(function(id) {
+        const el = document.getElementById(id); if (el) el.value = '';
+    });
+    if (document.getElementById('prodLowStock')) document.getElementById('prodLowStock').value = '5';
     document.getElementById('imagePreview').style.display = 'none';
     const si = document.getElementById('imageSizeInfo'); if (si) si.innerText = '';
     renderFlavorTags(); base64Image = '';
@@ -1030,6 +1075,232 @@ function mountHofAdminTab() {
 const hofMountObserver = new MutationObserver(() => mountHofAdminTab());
 hofMountObserver.observe(document.documentElement, { childList: true, subtree: true });
 mountHofAdminTab();
+
+
+// ============ PRODUCT STOCK/PRESETS FIELDS & MERCH MANAGER TAB ============
+let merchCache = [];
+let merchEditingId = null;
+let merchBase64Image = '';
+
+function getMerchLocal() {
+    if (merchCache.length) return merchCache;
+    try { return JSON.parse(localStorage.getItem('sweetHavenMerch') || '[]'); } catch (_) { return []; }
+}
+
+async function refreshMerchCloud() {
+    try {
+        const res = await fetch('/api/merch');
+        if (res.ok) {
+            const data = await res.json();
+            if (data && Array.isArray(data.merch)) {
+                merchCache = data.merch;
+                try { localStorage.setItem('sweetHavenMerch', JSON.stringify(merchCache)); } catch (_) {}
+            }
+        }
+    } catch (_) {}
+    renderMerchAdminList();
+}
+
+async function saveMerchToCloud(items) {
+    merchCache = items;
+    try { localStorage.setItem('sweetHavenMerch', JSON.stringify(items)); } catch (_) {}
+    try {
+        const res = await fetch('/api/merch', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ merch: items })
+        });
+        if (res.ok) return true;
+        if (res.status === 401) { alert('Session expired. Log in again on live site to sync Merch.'); return false; }
+    } catch (_) {}
+    return true;
+}
+
+function renderMerchAdminList() {
+    const el = document.getElementById('merchAdminList');
+    if (!el) return;
+    const list = getMerchLocal();
+    if (!list.length) { el.innerHTML = '<p style="color:#888;">No merch items added yet.</p>'; return; }
+    el.innerHTML = list.map((m) => {
+        const hasStock = m.stock !== undefined && m.stock !== null && m.stock !== '';
+        const stk = hasStock ? Number(m.stock) : null;
+        const low = Math.max(1, Number(m.lowStockThreshold) || 5);
+        const presets = (Array.isArray(m.presets) && m.presets.length)
+            ? '<div style="font-size:0.74rem;color:#ad1457;"><strong>Presets:</strong> ' + m.presets.map(pr => pr.qty + ' for KSh ' + pr.price).join(' | ') + '</div>' : '';
+        const stockRow = hasStock
+            ? '<div style="margin-top:4px;font-size:0.75rem;font-weight:700;color:' + (stk <= 0 ? '#dc2626' : (stk <= low ? '#d97706' : '#059669')) + ';">Stock: ' + stk + (stk <= low ? (stk <= 0 ? ' (OUT OF STOCK)' : ' (LOW STOCK)') : '') + ' <button type="button" data-mstock-dec="' + safeId(m.id) + '" style="padding:1px 7px;border-radius:6px;border:1px solid #ccc;cursor:pointer;">-</button> <button type="button" data-mstock-inc="' + safeId(m.id) + '" style="padding:1px 7px;border-radius:6px;border:1px solid #ccc;cursor:pointer;">+</button></div>'
+            : '<div style="margin-top:4px;font-size:0.74rem;color:#6b7280;">Stock: Unlimited</div>';
+        return '<div class="dash-product-item">'
+            + '<img src="' + escapeHtml(sanitizeImageUrl(m.image)) + '" alt="' + escapeHtml(m.name) + '">'
+            + '<div class="dash-product-info"><h4>' + escapeHtml(m.name) + ' - KSh ' + (Number(m.price) || 0) + '</h4>'
+            + '<p>' + escapeHtml(m.desc) + (m.offer ? ' | <strong>' + escapeHtml(m.offer) + '</strong>' : '') + '</p>' + presets + stockRow + '</div>'
+            + '<div class="dash-actions"><button type="button" class="btn-icon edit" data-merch-edit="' + safeId(m.id) + '">Edit</button><button type="button" class="btn-icon delete" data-merch-del="' + safeId(m.id) + '">Del</button></div>'
+            + '</div>';
+    }).join('');
+}
+
+function mountMerchAndStockFields() {
+    // 1. Inject Stock, Low-Stock Threshold & Presets fields into #productsTab
+    const offerInput = document.getElementById('prodOffer');
+    if (offerInput && !document.getElementById('prodPresets')) {
+        const offerGroup = offerInput.closest('.form-group');
+        if (offerGroup && offerGroup.parentNode) {
+            const extra = document.createElement('div');
+            extra.innerHTML = ''
+                + '<div class="form-group"><label>Bundle Presets (optional, e.g. <code>5:450, 10:850</code>):</label><input type="text" id="prodPresets" class="form-input" placeholder="e.g. 5:450, 10:850, 20:1600"></div>'
+                + '<div style="display:flex;gap:10px;">'
+                + '  <div class="form-group" style="flex:1;"><label>Stock Qty (blank = unlimited):</label><input type="number" id="prodStock" min="0" class="form-input" placeholder="e.g. 25"></div>'
+                + '  <div class="form-group" style="flex:1;"><label>Low Stock Alert At:</label><input type="number" id="prodLowStock" min="1" value="5" class="form-input"></div>'
+                + '</div>';
+            offerGroup.parentNode.insertBefore(extra, offerGroup.nextSibling);
+        }
+    }
+
+    // 2. Mount Merch Tab right beside Products Tab
+    const btnProducts = document.getElementById('btnProducts');
+    const productsTab = document.getElementById('productsTab');
+    if (!btnProducts || !productsTab || document.getElementById('btnMerch')) return;
+
+    const btnMerch = document.createElement('button');
+    btnMerch.type = 'button';
+    btnMerch.id = 'btnMerch';
+    btnMerch.className = btnProducts.className.replace(/\bactive\b/g, '').trim();
+    btnMerch.textContent = 'Merch';
+    btnMerch.addEventListener('click', () => switchTab('merchTab'));
+    btnProducts.parentNode.insertBefore(btnMerch, btnProducts.nextSibling);
+
+    const merchTab = document.createElement('div');
+    merchTab.id = 'merchTab';
+    merchTab.className = 'tab-content';
+    merchTab.style.display = 'none';
+    merchTab.innerHTML = ''
+        + '<div class="product-manager-layout">'
+        + '  <div class="manager-form">'
+        + '    <h3 id="merchFormTitle" style="color:#d81b60;margin-bottom:12px;">Add Merch Item</h3>'
+        + '    <div class="form-group"><label>Merch Name:</label><input type="text" id="merchName" class="form-input" placeholder="e.g. Sweet Haven Mug"></div>'
+        + '    <div class="form-group"><label>Price (KSh):</label><input type="number" id="merchPrice" class="form-input" placeholder="e.g. 650"></div>'
+        + '    <div class="form-group"><label>Description:</label><input type="text" id="merchDesc" class="form-input" placeholder="e.g. Custom pink ceramic mug"></div>'
+        + '    <div class="form-group"><label>Badge / Tag (optional):</label><input type="text" id="merchOffer" class="form-input" placeholder="e.g. Limited Edition"></div>'
+        + '    <div class="form-group"><label>Bundle Presets (optional, e.g. <code>5:3000, 10:5500</code>):</label><input type="text" id="merchPresets" class="form-input" placeholder="e.g. 5:3000, 10:5500"></div>'
+        + '    <div style="display:flex;gap:10px;">'
+        + '      <div class="form-group" style="flex:1;"><label>Stock Qty:</label><input type="number" id="merchStock" min="0" class="form-input" placeholder="e.g. 20"></div>'
+        + '      <div class="form-group" style="flex:1;"><label>Low Alert At:</label><input type="number" id="merchLowStock" min="1" value="5" class="form-input"></div>'
+        + '    </div>'
+        + '    <div class="form-group"><label>Merch Photo (4:3 HD Cropper):</label><input type="file" id="merchImgInput" accept="image/*" class="form-input">'
+        + '      <img id="merchImgPreview" alt="Merch Preview" style="display:none;width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-top:8px;">'
+        + '      <div id="merchImgInfo" style="font-size:0.78rem;color:#6e4b59;margin-top:4px;"></div>'
+        + '    </div>'
+        + '    <button type="button" id="merchSaveBtn" class="btn btn-primary" style="width:100%;">Save Merch Item</button>'
+        + '    <button type="button" id="merchCancelBtn" class="btn" style="width:100%;margin-top:8px;display:none;background:#fce4ec;color:#ad1457;">Cancel Edit</button>'
+        + '  </div>'
+        + '  <div class="manager-list"><h3 style="color:#d81b60;margin-bottom:12px;">Current Merch</h3><div id="merchAdminList"></div></div>'
+        + '</div>';
+    productsTab.parentNode.insertBefore(merchTab, productsTab.nextSibling);
+
+    document.getElementById('merchImgInput').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const dataUrl = await compressImageFile(file);
+        cropRawDataUrl = dataUrl;
+        const cardBtn = document.querySelector('[data-crop-mode="4:3"]');
+        if (cardBtn) cardBtn.click();
+        cropOnApplyCallback = (hdData, dims) => {
+            merchBase64Image = hdData;
+            const prev = document.getElementById('merchImgPreview');
+            const info = document.getElementById('merchImgInfo');
+            if (prev) { prev.src = hdData; prev.style.display = 'block'; }
+            if (info) info.innerText = 'HD Cropped Ready: ' + dims.outW + 'x' + dims.outH;
+        };
+        openCropperWithDataUrl(dataUrl);
+    });
+
+    document.getElementById('merchSaveBtn').addEventListener('click', async () => {
+        const name = document.getElementById('merchName').value.trim();
+        const price = Number(document.getElementById('merchPrice').value.trim() || 0);
+        const desc = document.getElementById('merchDesc').value.trim();
+        const offer = document.getElementById('merchOffer').value.trim();
+        const presets = parsePresetsInput(document.getElementById('merchPresets').value);
+        const sRaw = document.getElementById('merchStock').value.trim();
+        const stock = sRaw === '' ? null : Math.max(0, parseInt(sRaw, 10) || 0);
+        const lowStockThreshold = Math.max(1, parseInt(document.getElementById('merchLowStock').value, 10) || 5);
+        if (!name || !price) { alert('Enter merch name and price.'); return; }
+
+        let items = getMerchLocal().slice();
+        if (merchEditingId) {
+            const idx = items.findIndex(x => safeId(x.id) === merchEditingId);
+            if (idx !== -1) {
+                items[idx] = { ...items[idx], name, price, desc, offer, presets, stock, lowStockThreshold, image: merchBase64Image || items[idx].image };
+            }
+        } else {
+            items.push({ id: 'm' + Date.now(), name, price, desc, offer, flavors: [], presets, stock, lowStockThreshold, image: merchBase64Image });
+        }
+        await saveMerchToCloud(items);
+        merchEditingId = null; merchBase64Image = '';
+        ['merchName','merchPrice','merchDesc','merchOffer','merchPresets','merchStock','merchImgInput'].forEach(id => { document.getElementById(id).value = ''; });
+        document.getElementById('merchLowStock').value = '5';
+        document.getElementById('merchImgPreview').style.display = 'none';
+        document.getElementById('merchImgInfo').innerText = '';
+        document.getElementById('merchCancelBtn').style.display = 'none';
+        document.getElementById('merchFormTitle').innerText = 'Add Merch Item';
+        renderMerchAdminList();
+    });
+
+    document.getElementById('merchCancelBtn').addEventListener('click', () => {
+        merchEditingId = null; merchBase64Image = '';
+        ['merchName','merchPrice','merchDesc','merchOffer','merchPresets','merchStock','merchImgInput'].forEach(id => { document.getElementById(id).value = ''; });
+        document.getElementById('merchImgPreview').style.display = 'none';
+        document.getElementById('merchCancelBtn').style.display = 'none';
+        document.getElementById('merchFormTitle').innerText = 'Add Merch Item';
+    });
+
+    document.getElementById('merchAdminList').addEventListener('click', async (e) => {
+        const ed = e.target.closest('[data-merch-edit]');
+        const del = e.target.closest('[data-merch-del]');
+        const dec = e.target.closest('[data-mstock-dec]');
+        const inc = e.target.closest('[data-mstock-inc]');
+        let items = getMerchLocal().slice();
+
+        if (dec || inc) {
+            const id = (dec || inc).getAttribute(dec ? 'data-mstock-dec' : 'data-mstock-inc');
+            const idx = items.findIndex(x => safeId(x.id) === id);
+            if (idx !== -1) {
+                items[idx].stock = Math.max(0, (Number(items[idx].stock) || 0) + (inc ? 1 : -1));
+                await saveMerchToCloud(items);
+                renderMerchAdminList();
+            }
+        } else if (ed) {
+            const id = ed.getAttribute('data-merch-edit');
+            const m = items.find(x => safeId(x.id) === id);
+            if (!m) return;
+            merchEditingId = id;
+            merchBase64Image = m.image || '';
+            document.getElementById('merchFormTitle').innerText = 'Edit Merch Item';
+            document.getElementById('merchName').value = m.name || '';
+            document.getElementById('merchPrice').value = m.price || '';
+            document.getElementById('merchDesc').value = m.desc || '';
+            document.getElementById('merchOffer').value = m.offer || '';
+            document.getElementById('merchPresets').value = formatPresetsInput(m.presets);
+            document.getElementById('merchStock').value = (m.stock !== undefined && m.stock !== null) ? m.stock : '';
+            document.getElementById('merchLowStock').value = m.lowStockThreshold || 5;
+            if (m.image) {
+                const prev = document.getElementById('merchImgPreview');
+                prev.src = sanitizeImageUrl(m.image); prev.style.display = 'block';
+            }
+            document.getElementById('merchCancelBtn').style.display = 'block';
+        } else if (del) {
+            if (!confirm('Delete this merch item?')) return;
+            const id = del.getAttribute('data-merch-del');
+            await saveMerchToCloud(items.filter(x => safeId(x.id) !== id));
+            renderMerchAdminList();
+        }
+    });
+
+    refreshMerchCloud();
+}
+
+const merchObserver = new MutationObserver(() => mountMerchAndStockFields());
+merchObserver.observe(document.documentElement, { childList: true, subtree: true });
+mountMerchAndStockFields();
 
 </script>
 </body>
