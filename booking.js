@@ -257,6 +257,13 @@ async function submitBooking() {
         + '<strong>Venue:</strong> ' + escapeHtml(venue) + '<br>'
         + '<strong>Total:</strong> KSh ' + total.toLocaleString() + '<br>'
         + '<strong>50% Deposit:</strong> KSh ' + deposit.toLocaleString() + ' | <strong>Balance:</strong> KSh ' + balance.toLocaleString() + '</div>'
+        + '<div class="track-share-box">'
+            + '<div class="track-share-head"><span class="track-share-dot"></span><span>Sweet Haven Live Tracking</span></div>'
+            + '<div class="track-share-sub">Copy &amp; save your link to check status anytime:</div>'
+            + '<div class="track-share-row">'
+            + '<input type="text" class="track-url-input" value="' + escapeHtml(trackUrl) + '" readonly aria-label="Tracking link">'
+            + '<button type="button" class="btn-copy-track" data-copy-track="' + escapeHtml(trackUrl) + '">Copy Link</button>'
+            + '</div></div>'
         + '<a href="track.html?id=' + encodeURIComponent(bookingId) + '" class="btn btn-primary" style="display:block;margin-top:12px;text-decoration:none;text-align:center;">Track Your Booking Live</a>'
         + '<button type="button" class="btn btn-pdf" data-download-pdf="' + escapeHtml(bookingId) + '" style="width:100%;margin-top:10px;">Download PDF Receipt</button>';
 

@@ -223,6 +223,13 @@ async function submitOrder() {
             + '<strong>Type:</strong> ' + escapeHtml(orderType) + (destination ? ' (' + escapeHtml(destination) + ')' : '') + '<br>'
             + '<strong>Total:</strong> ' + (currentProduct.price > 0 ? 'KSh ' + total : 'To be confirmed') + '<br>'
             + '<strong>Status:</strong> Received by Sweet Haven</div>'
+            + '<div class="track-share-box">'
+            + '<div class="track-share-head"><span class="track-share-dot"></span><span>Sweet Haven Live Tracking</span></div>'
+            + '<div class="track-share-sub">Copy &amp; save your link to check status anytime:</div>'
+            + '<div class="track-share-row">'
+            + '<input type="text" class="track-url-input" value="' + escapeHtml(trackUrl) + '" readonly aria-label="Tracking link">'
+            + '<button type="button" class="btn-copy-track" data-copy-track="' + escapeHtml(trackUrl) + '">Copy Link</button>'
+            + '</div></div>'
             + '<a href="track.html?id=' + encodeURIComponent(receiptId) + '" class="btn btn-primary" style="display:block;margin-top:12px;text-decoration:none;text-align:center;">Track Your Order Live</a>'
             + '<button type="button" class="btn btn-pdf" data-download-pdf="' + escapeHtml(receiptId) + '" style="width:100%;margin-top:10px;">Download PDF Receipt</button>';
     }

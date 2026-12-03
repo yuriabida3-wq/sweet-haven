@@ -687,6 +687,53 @@
     if (id) download(id, btn);
   });
 
+
+  function copyTextFallback(text, inputEl) {
+    if (inputEl && typeof inputEl.select === 'function') {
+      inputEl.focus();
+      inputEl.select();
+      inputEl.setSelectionRange(0, text.length);
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (_) {}
+    document.body.removeChild(ta);
+  }
+
+  document.addEventListener('click', function (e) {
+    const copyBtn = e.target && e.target.closest ? e.target.closest('[data-copy-track]') : null;
+    if (!copyBtn) return;
+    const url = copyBtn.getAttribute('data-copy-track');
+    if (!url) return;
+    const box = copyBtn.closest('.track-share-box');
+    const inputEl = box ? box.querySelector('.track-url-input') : null;
+
+    const markCopied = function () {
+      const oldText = copyBtn.textContent;
+      copyBtn.textContent = 'Copied!';
+      copyBtn.classList.add('copied');
+      setTimeout(function () {
+        copyBtn.textContent = oldText;
+        copyBtn.classList.remove('copied');
+      }, 2200);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(markCopied).catch(function () {
+        copyTextFallback(url, inputEl);
+        markCopied();
+      });
+    } else {
+      copyTextFallback(url, inputEl);
+      markCopied();
+    }
+  });
+
   window.SweetHavenReceipt = {
     save: save,
     get: get,

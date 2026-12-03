@@ -604,3 +604,73 @@ footer strong { color: #fff; }
 .btn-pdf { background: linear-gradient(135deg, #2d1620 0%, #5c2238 100%); color: #ffffff !important; border: none; border-radius: 30px; padding: 12px 22px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 6px 18px rgba(45, 22, 32, 0.22); transition: transform 0.2s ease, box-shadow 0.2s ease; }
 .btn-pdf:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(216, 27, 96, 0.3); }
 .receipt-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+
+.thank-you-card { max-height: 90vh; overflow-y: auto; }
+.track-share-box {
+  background: linear-gradient(135deg, #fff5f8 0%, #ffe8f1 100%);
+  border: 1.5px dashed #f48fb1;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-top: 12px;
+  text-align: left;
+  box-sizing: border-box;
+}
+.track-share-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ad1457;
+}
+.track-share-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d81b60;
+  box-shadow: 0 0 0 3px rgba(216, 27, 96, 0.18);
+  flex-shrink: 0;
+}
+.track-share-sub {
+  font-size: 0.78rem;
+  color: #6e4b59;
+  margin-top: 3px;
+}
+.track-share-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.track-url-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #2d1620;
+  background: #ffffff;
+  border: 1px solid #f8bbd0;
+  border-radius: 10px;
+  padding: 9px 10px;
+  outline: none;
+}
+.btn-copy-track {
+  background: linear-gradient(135deg, #ff6fa5 0%, #d81b60 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(216, 27, 96, 0.24);
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+.btn-copy-track:hover { transform: translateY(-1px); }
+.btn-copy-track.copied {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+}
