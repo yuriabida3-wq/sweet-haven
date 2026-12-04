@@ -36,7 +36,7 @@ export async function onRequestPost({ request, env }) {
     if (mpesaReceipt) record.mpesaReceipt = mpesaReceipt;
     record.paidAt = new Date().toISOString();
     record.updatedAt = record.paidAt;
-    await deductStockOnce(env, record);
+    await deductStockOnce(env, record, request.url);
     await env.DB.put('id:' + externalRef, JSON.stringify(record));
   } else if (!isSuccess && record.status !== 'Paid' && record.status !== 'Deposit Paid') {
     record.lastPaymentNote = cleanText(resp.ResultDesc || resp.status || 'Payment not completed', 120);

@@ -22,7 +22,7 @@ function safeId(id) {
 function sanitizeImageUrl(url) {
     const val = String(url ?? '').trim();
     if (/^(https?:\/\/|data:image\/(png|jpeg|jpg|gif|webp);base64,|logo3\.(png|webp)$)/i.test(val)) return val;
-    return 'https://via.placeholder.com/300x200?text=Sweet+Haven';
+    return FALLBACK_IMG;
 }
 
 async function loadProductsFromCloud() {
@@ -43,13 +43,19 @@ async function loadProductsFromCloud() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
-    const cached = getProducts();
-    renderStoreProducts(cached);
-    loadProductsFromCloud().then(fresh => {
-        if (JSON.stringify(fresh) !== JSON.stringify(cached)) {
-            renderStoreProducts(fresh);
-        }
+function catalogSig(arr) {
+    if (!Array.isArray(arr)) return '';
+    return arr.map(x => (x.id || '') + ':' + (x.price || 0) + ':' + (x.stock ?? '') + ':' + (x.name || '') + ':' + (x.image ? x.image.length : 0)).join('|');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const cachedProds = getProducts();
+    const cachedMerch = getMerch();
+    renderStoreProducts(cachedProds);
+    renderStoreMerch(cachedMerch);
+    Promise.all([loadProductsFromCloud(), loadMerchFromCloud()]).then(([freshProds, freshMerch]) => {
+        if (catalogSig(freshProds) !== catalogSig(cachedProds)) renderStoreProducts(freshProds);
+        if (catalogSig(freshMerch) !== catalogSig(cachedMerch)) renderStoreMerch(freshMerch);
     });
     spawnCandyBackground();
     document.querySelectorAll('a[href^="#"]').forEach(link => {
@@ -66,7 +72,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 function spawnCandyBackground() {
     const bg = document.getElementById('candyBg');
     const candies = ['🍭', '🍬', '🍫', '🧁', '🍩', '🍪', '💗', '💖', '✨'];
-    for (let i = 0; i < 15; i++) {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (let i = 0; i < 8; i++) {
         const el = document.createElement('div');
         el.className = 'candy-float';
         el.innerText = candies[Math.floor(Math.random() * candies.length)];
@@ -155,12 +162,7 @@ function renderStoreMerch(merchList) {
     grid.innerHTML = list.map((m) => buildCatalogCardHtml(m, 'merch')).join('');
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    renderStoreMerch(getMerch());
-    loadMerchFromCloud().then((freshMerch) => {
-        renderStoreMerch(freshMerch);
-    });
-});
+
 
 let selectedPresetLabel = '';
 

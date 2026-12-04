@@ -1199,3 +1199,5 @@ img, svg, canvas, video { max-width: 100%; }
   0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
   40% { transform: scale(1.15); opacity: 1; }
 }
+
+#why-us, #merch, #hall-of-fame, #location { content-visibility: auto; contain-intrinsic-size: 420px; }

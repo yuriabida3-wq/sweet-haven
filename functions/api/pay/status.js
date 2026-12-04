@@ -2,11 +2,15 @@ import { json, cleanText, maskPhone, deductStockOnce } from '../_utils.js';
 
 function getPayheroAuth(env) {
   if (env.PAYHERO_BASIC_AUTH) {
-    const raw = String(env.PAYHERO_BASIC_AUTH).trim();
-    return raw.startsWith('Basic ') ? raw : ('Basic ' + raw);
+    let raw = String(env.PAYHERO_BASIC_AUTH).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '').trim();
+    if (raw.toLowerCase().startsWith('basic ')) raw = raw.slice(6).trim();
+    if (raw.includes(':')) raw = btoa(raw);
+    return raw ? ('Basic ' + raw) : '';
   }
   if (env.PAYHERO_API_USERNAME && env.PAYHERO_API_PASSWORD) {
-    return 'Basic ' + btoa(env.PAYHERO_API_USERNAME + ':' + env.PAYHERO_API_PASSWORD);
+    const u = String(env.PAYHERO_API_USERNAME).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '');
+    const p = String(env.PAYHERO_API_PASSWORD).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '');
+    return 'Basic ' + btoa(u + ':' + p);
   }
   return '';
 }
@@ -37,7 +41,7 @@ export async function onRequestGet({ request, env }) {
     try {
       const checkRes = await fetch(
         'https://backend.payhero.co.ke/api/v2/transaction-status?reference=' + encodeURIComponent(record.payheroRef),
-        { headers: { 'Authorization': authHeader, 'Content-Type': 'application/json' } }
+        { headers: { 'Authorization': authHeader, 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'SweetHaven/1.0' } }
       );
       if (checkRes.ok) {
         const st = await checkRes.json().catch(() => ({}));
@@ -54,7 +58,7 @@ export async function onRequestGet({ request, env }) {
           if (receipt) record.mpesaReceipt = receipt;
           record.paidAt = new Date().toISOString();
           record.updatedAt = record.paidAt;
-          await deductStockOnce(env, record);
+          await deductStockOnce(env, record, request.url);
           await env.DB.put('id:' + id, JSON.stringify(record));
           return json({
             ok: true,

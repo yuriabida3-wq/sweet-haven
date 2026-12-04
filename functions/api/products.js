@@ -13,7 +13,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
       status: 200,
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'public, max-age=30, s-maxage=300, stale-while-revalidate=600'
+        'Cache-Control': 'public, max-age=60, s-maxage=3600, stale-while-revalidate=86400'
       }
     });
     if (waitUntil) waitUntil(cache.put(cacheKey, resp.clone()));

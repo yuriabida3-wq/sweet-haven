@@ -10,11 +10,15 @@ function normalizeKenyanPhone(raw) {
 
 function getPayheroAuth(env) {
   if (env.PAYHERO_BASIC_AUTH) {
-    const raw = String(env.PAYHERO_BASIC_AUTH).trim();
-    return raw.startsWith('Basic ') ? raw : ('Basic ' + raw);
+    let raw = String(env.PAYHERO_BASIC_AUTH).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '').trim();
+    if (raw.toLowerCase().startsWith('basic ')) raw = raw.slice(6).trim();
+    if (raw.includes(':')) raw = btoa(raw);
+    return raw ? ('Basic ' + raw) : '';
   }
   if (env.PAYHERO_API_USERNAME && env.PAYHERO_API_PASSWORD) {
-    return 'Basic ' + btoa(env.PAYHERO_API_USERNAME + ':' + env.PAYHERO_API_PASSWORD);
+    const u = String(env.PAYHERO_API_USERNAME).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '');
+    const p = String(env.PAYHERO_API_PASSWORD).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '');
+    return 'Basic ' + btoa(u + ':' + p);
   }
   return '';
 }
@@ -23,7 +27,7 @@ export async function onRequestPost({ request, env }) {
   if (!env.DB) return json({ error: 'Database binding (DB) not configured.' }, 503);
 
   const authHeader = getPayheroAuth(env);
-  const channelId = Number(env.PAYHERO_CHANNEL_ID || 0);
+  const channelId = Number(String(env.PAYHERO_CHANNEL_ID || '').replace(/\D/g, '')) || 0;
   if (!authHeader || !channelId) {
     return json({ error: 'PayHero credentials not configured on server yet.' }, 503);
   }
@@ -75,23 +79,36 @@ export async function onRequestPost({ request, env }) {
 
   let phRes;
   let phData = {};
+  let rawText = '';
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 15000);
   try {
     phRes = await fetch('https://backend.payhero.co.ke/api/v2/payments', {
       method: 'POST',
       headers: {
         'Authorization': authHeader,
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'User-Agent': 'SweetHaven/1.0'
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: ac.signal
     });
-    phData = await phRes.json().catch(() => ({}));
-  } catch (_) {
-    return json({ error: 'Could not reach PayHero payment gateway. Please try again.' }, 502);
+    rawText = await phRes.text();
+    try { phData = JSON.parse(rawText); } catch (_) { phData = {}; }
+  } catch (err) {
+    clearTimeout(timer);
+    const reason = err && err.name === 'AbortError'
+      ? 'PayHero gateway timed out (15s). Please try again.'
+      : cleanText('PayHero connection error: ' + (err && err.message ? err.message : 'network error'), 150);
+    return json({ error: reason }, 502);
   }
+  clearTimeout(timer);
 
   if (!phRes.ok || phData.success === false) {
+    const msg = phData.message || phData.error_message || phData.error || (rawText && !rawText.trim().startsWith('<') ? rawText : '') || 'STK push rejected';
     return json({
-      error: cleanText(phData.message || phData.error_message || 'PayHero STK push could not be sent.', 160)
+      error: cleanText('PayHero (' + phRes.status + '): ' + msg, 160)
     }, 502);
   }
 

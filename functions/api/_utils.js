@@ -89,7 +89,7 @@ export function sameOriginOk(request) {
     }
 }
 
-export async function deductStockOnce(env, record) {
+export async function deductStockOnce(env, record, requestUrl) {
   if (!env.DB || !record || record.stockDeducted || !record.productId) return;
   const key = record.kind === 'merch' ? 'merch:list' : 'products:list';
   try {
@@ -103,7 +103,7 @@ export async function deductStockOnce(env, record) {
       const qty = Math.max(1, parseInt(record.qty, 10) || 1);
       list[idx].stock = Math.max(0, curr - qty);
       await env.DB.put(key, JSON.stringify(list));
-      try { const base = record.kind === 'merch' ? '/api/merch' : '/api/products'; await caches.default.delete('https://sweet-haven.local' + base); } catch (_) {}
+      try { if (requestUrl) { const base = record.kind === 'merch' ? '/api/merch' : '/api/products'; await caches.default.delete(new Request(new URL(base, requestUrl).toString(), { method: 'GET' })); } } catch (_) {}
     }
     record.stockDeducted = true;
   } catch (_) {}
