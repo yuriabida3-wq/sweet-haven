@@ -53,14 +53,14 @@
 <style>
 .crop-overlay { position: fixed; inset: 0; background: rgba(45, 22, 32, 0.72); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 4000; padding: 14px; }
 .crop-overlay.open { display: flex; }
-.crop-card { background: #ffffff; border-radius: 22px; width: 100%; max-width: 460px; max-height: 92vh; overflow-y: auto; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.35); border: 2px solid #ffd6e5; text-align: center; }
+.crop-card { background: #ffffff; border-radius: 22px; width: min(100%, 460px); max-height: 92dvh; overflow-y: auto; padding: clamp(14px, 3vw, 22px); box-shadow: 0 24px 60px rgba(0,0,0,0.35); border: 2px solid #ffd6e5; text-align: center; }
 .crop-card h3 { color: #d81b60; margin: 0 0 6px; font-size: 1.25rem; }
 .crop-hint { color: #6e4b59; font-size: 0.82rem; margin: 0 0 12px; }
 .crop-ratio-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
 .crop-ratio-btn { padding: 7px 13px; border-radius: 999px; border: 1.5px solid #f48fb1; background: #fff5f8; color: #ad1457; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
 .crop-ratio-btn.active { background: #d81b60; color: #ffffff; border-color: #d81b60; }
 .crop-canvas-wrap { position: relative; width: 100%; max-width: 390px; margin: 0 auto; border-radius: 14px; overflow: hidden; border: 2px solid #f06292; background: #fff5f8; }
-#cropCanvas { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; }
+#cropCanvas { display: block; max-width: 100%; max-height: 44dvh; width: auto; height: auto; margin: 0 auto; touch-action: none; cursor: grab; }
 #cropCanvas:active { cursor: grabbing; }
 .crop-controls { margin-top: 12px; display: flex; align-items: center; gap: 10px; justify-content: center; }
 .crop-controls label { font-size: 0.82rem; font-weight: 700; color: #5c2238; }
@@ -1499,7 +1499,42 @@ function syncWipeBtnVisibility() {
         b.addEventListener('click', wipeAllDatabaseData);
         logoutBtn.parentNode.insertBefore(b, logoutBtn);
     }
+    let rb = document.getElementById('refreshAllCloudBtn');
+    if (logoutBtn && logoutBtn.parentNode && !rb) {
+        rb = document.createElement('button');
+        rb.type = 'button';
+        rb.id = 'refreshAllCloudBtn';
+        rb.className = 'btn';
+        rb.style.cssText = 'display:none;background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.35);padding:7px 13px;border-radius:999px;font-size:0.84rem;font-weight:700;cursor:pointer;';
+        rb.textContent = 'Sync Cloud';
+        rb.addEventListener('click', async function() {
+            rb.disabled = true; rb.textContent = 'Syncing...';
+            try {
+                const oRes = await fetch('/api/admin/orders');
+                if (oRes.ok) {
+                    const data = await oRes.json();
+                    if (Array.isArray(data.orders)) localStorage.setItem('sweetHavenOrders', JSON.stringify(data.orders));
+                    if (Array.isArray(data.bookings)) localStorage.setItem('sweetHavenBookings', JSON.stringify(data.bookings));
+                }
+                await Promise.all([
+                    refreshCloudProducts(),
+                    typeof refreshMerchCloud === 'function' ? refreshMerchCloud() : Promise.resolve(),
+                    typeof refreshHofEntries === 'function' ? refreshHofEntries() : Promise.resolve(),
+                    typeof refreshInboxCloud === 'function' ? refreshInboxCloud() : Promise.resolve(),
+                    typeof loadHeroBannerSetting === 'function' ? loadHeroBannerSetting() : Promise.resolve()
+                ]);
+                if (typeof renderOwnerOrders === 'function') renderOwnerOrders();
+                if (typeof renderOwnerBookings === 'function') renderOwnerBookings();
+                if (typeof renderDashboardProducts === 'function') renderDashboardProducts();
+                if (typeof renderRichBookingCards === 'function') renderRichBookingCards();
+            } finally {
+                rb.disabled = false; rb.textContent = 'Sync Cloud';
+            }
+        });
+        logoutBtn.parentNode.insertBefore(rb, logoutBtn);
+    }
     if (b) b.style.display = isUnlocked ? 'inline-block' : 'none';
+    if (rb) rb.style.display = isUnlocked ? 'inline-block' : 'none';
 }
 // ============ HERO PRICE BANNER EDITOR & OWNER MESSAGE INBOX ============
 let inboxCache = [];

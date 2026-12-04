@@ -64,6 +64,15 @@
     
 html, body { max-width: 100%; overflow-x: hidden; }
 *, *::before, *::after { box-sizing: border-box; }
+
+/* MULTI-DEVICE TRACK FIT */
+html, body { max-width: 100%; overflow-x: clip; }
+.receipt-row strong { word-break: break-word; }
+@media (max-width: 480px) {
+  .track-search { flex-direction: column; }
+  .stepper { gap: 6px; }
+  .step-box { padding: 10px 4px; font-size: 0.72rem; }
+}
 </style>
 </head>
 <body>

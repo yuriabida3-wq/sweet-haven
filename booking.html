@@ -461,6 +461,15 @@
     
 html, body { max-width: 100%; overflow-x: hidden; }
 *, *::before, *::after { box-sizing: border-box; }
+
+/* MULTI-DEVICE BOOKING FIT */
+html, body { max-width: 100%; overflow-x: clip; }
+.bk-hero-inner > *, .bento-grid > *, .quote-card { min-width: 0; }
+@media (max-width: 600px) {
+  .bk-hero { padding: 34px 14px 42px; }
+  .bk-form-wrap, .quote-card { padding: 18px 14px !important; }
+  .packages-grid { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
