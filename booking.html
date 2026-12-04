@@ -8,10 +8,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="preload" as="style" href="style.css?v=20261204e">
-    <link rel="preload" as="image" href="poster.webp?v=20261204e">
+    <link rel="preload" as="style" href="style.css?v=20261204g">
+    <link rel="preload" as="image" href="poster.webp?v=20261204g">
     <link rel="preload" as="fetch" href="/api/settings" crossorigin>
-    <link rel="stylesheet" href="style.css?v=20261204e">
+    <link rel="stylesheet" href="style.css?v=20261204g">
     <style>
         :root {
             --plum: #6a1b9a;
@@ -479,7 +479,68 @@ html, body { max-width: 100%; overflow-x: clip; }
   .bk-form-wrap, .quote-card { padding: 18px 14px !important; }
   .packages-grid { grid-template-columns: 1fr; }
 }
-</style>
+/* bk-colorful-glow-tiles */
+        .pkg-tile {
+            border-width: 2.5px;
+            box-shadow: 0 12px 28px rgba(216, 27, 96, 0.14), 0 0 0 4px rgba(255, 193, 227, 0.25);
+        }
+        .pkg-tile:nth-child(4n+1) {
+            background: linear-gradient(160deg, #ffffff 0%, #fff0f6 55%, #ffe0ee 100%);
+            border-color: #f48fb1;
+            box-shadow: 0 14px 32px rgba(236, 64, 122, 0.18), 0 0 18px rgba(255, 128, 171, 0.26);
+        }
+        .pkg-tile:nth-child(4n+1) .pkg-pill { background: linear-gradient(135deg, #ec407a, #d81b60); }
+        .pkg-tile:nth-child(4n+1) .pkg-price-pill { background: linear-gradient(135deg, #ff4081, #c2185b); }
+
+        .pkg-tile:nth-child(4n+2) {
+            background: linear-gradient(160deg, #ffffff 0%, #fdf2ff 55%, #f3e8ff 100%);
+            border-color: #c084fc;
+            box-shadow: 0 14px 32px rgba(142, 36, 170, 0.2), 0 0 20px rgba(192, 132, 252, 0.3);
+        }
+        .pkg-tile:nth-child(4n+2) .pkg-pill { background: linear-gradient(135deg, #a855f7, #7b1fa2); }
+        .pkg-tile:nth-child(4n+2) .pkg-price-pill { background: linear-gradient(135deg, #d81b60, #7b1fa2); }
+
+        .pkg-tile:nth-child(4n+3) {
+            background: linear-gradient(160deg, #ffffff 0%, #f0f9ff 55%, #e0f2fe 100%);
+            border-color: #38bdf8;
+            box-shadow: 0 14px 32px rgba(14, 165, 233, 0.18), 0 0 20px rgba(56, 189, 248, 0.28);
+        }
+        .pkg-tile:nth-child(4n+3) .pkg-pill { background: linear-gradient(135deg, #0284c7, #4f46e5); }
+        .pkg-tile:nth-child(4n+3) .pkg-price-pill { background: linear-gradient(135deg, #0ea5e9, #6366f1); box-shadow: 0 8px 20px rgba(14, 165, 233, 0.28); }
+        .pkg-tile:nth-child(4n+3) .pkg-title { color: #0369a1; }
+
+        .pkg-tile:nth-child(4n+4) {
+            background: linear-gradient(160deg, #ffffff 0%, #fffbeb 50%, #ffe4f1 100%);
+            border-color: #fb7185;
+            box-shadow: 0 14px 32px rgba(244, 63, 94, 0.18), 0 0 20px rgba(251, 146, 60, 0.26);
+        }
+        .pkg-tile:nth-child(4n+4) .pkg-pill { background: linear-gradient(135deg, #f97316, #db2777); }
+        .pkg-tile:nth-child(4n+4) .pkg-price-pill { background: linear-gradient(135deg, #f43f5e, #e11d48); }
+
+        .pkg-tile:hover {
+            transform: translateY(-7px) scale(1.015);
+            box-shadow: 0 20px 44px rgba(216, 27, 96, 0.26), 0 0 28px rgba(255, 128, 171, 0.48);
+        }
+        .pkg-tile.selected {
+            transform: translateY(-5px);
+            border-width: 3px;
+            box-shadow: 0 20px 46px rgba(216, 27, 96, 0.32), 0 0 0 5px rgba(255, 64, 129, 0.22), 0 0 30px rgba(255, 128, 171, 0.55);
+        }
+        .bento-card {
+            background: linear-gradient(165deg, #ffffff 0%, #fff6fa 100%);
+            border: 2px solid #f8bbd0;
+            box-shadow: 0 14px 34px rgba(216, 27, 96, 0.12), 0 0 0 4px rgba(255, 214, 229, 0.24);
+        }
+        .bento-card:nth-child(2) {
+            background: linear-gradient(165deg, #ffffff 0%, #f5f3ff 100%);
+            border-color: #d8b4fe;
+            box-shadow: 0 14px 34px rgba(126, 34, 206, 0.12), 0 0 0 4px rgba(233, 213, 255, 0.3);
+        }
+        .addon-toggle-card {
+            border: 2px dashed #ec4899;
+            background: linear-gradient(135deg, #fff5f8, #faf5ff);
+        }
+    </style>
 </head>
 <body>
 
@@ -507,7 +568,7 @@ html, body { max-width: 100%; overflow-x: clip; }
                     </div>
                 </div>
                 <div class="bk-poster-frame">
-                    <img src="poster.webp?v=20261204e" onerror="this.onerror=null;this.src='logo3.webp';" alt="Sweet Haven Live Cotton Candy Station" fetchpriority="high" decoding="async">
+                    <img src="poster.webp?v=20261204g" onerror="this.onerror=null;this.src='logo3.webp';" alt="Sweet Haven Live Cotton Candy Station" fetchpriority="high" decoding="async">
                 </div>
             </div>
         </header>
@@ -889,9 +950,9 @@ html, body { max-width: 100%; overflow-x: clip; }
         </div>
     </div>
 
-<script src="promo-engine.js?v=20261204e" defer></script>
-  <script src="receipt.js?v=20261204e" defer></script>
-  <script src="booking.js?v=20261204e" defer></script>
+<script src="promo-engine.js?v=20261204g" defer></script>
+  <script src="receipt.js?v=20261204g" defer></script>
+  <script src="booking.js?v=20261204g" defer></script>
 
     
     <button type="button" id="shHamburgerBtn" class="sh-hamburger-float" onclick="toggleShDrawer(true)" aria-label="Open menu" title="Menu">

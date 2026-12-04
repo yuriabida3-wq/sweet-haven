@@ -176,27 +176,24 @@ function renderBookingDeals() {
 function renderPackagesGrid() {
   const grid = document.getElementById('packagesGrid');
   if (!grid) return;
-  grid.innerHTML = PACKAGE_ORDER.map(function (key) {
+  grid.innerHTML = PACKAGE_ORDER.map(function (key, idx) {
     const p = PACKAGES[key];
     const isSel = key === selectedPackageKey;
     const pInfo = window.SweetHavenPromo
       ? window.SweetHavenPromo.getItemBadgeInfo({ salesConfig: SALES_CFG, target: 'bookings', unitPrice: p.price })
       : null;
     const priceHtml = (pInfo && pInfo.hasImmediateDiscount)
-      ? ('<div class="pkg-price"><span class="price-strike">KSh ' + p.price.toLocaleString() + '</span> KSh ' + pInfo.discountedPrice.toLocaleString() + '</div>')
-      : ('<div class="pkg-price">KSh ' + p.price.toLocaleString() + '</div>');
-    const badgeHtml = p.badge
-      ? ('<span class="pkg-badge' + (key === 'little' ? ' popular' : '') + '">' + escapeHtml(p.badge) + '</span>')
+      ? ('<div class="pkg-price-pill"><span class="price-strike" style="color:rgba(255,255,255,0.72);font-size:1rem;">KSh ' + p.price.toLocaleString() + '</span> KSh ' + pInfo.discountedPrice.toLocaleString() + '</div>')
+      : ('<div class="pkg-price-pill">KSh ' + p.price.toLocaleString() + '</div>');
+    const pillHtml = p.badge
+      ? ('<span class="pkg-pill">' + escapeHtml(p.badge) + '</span>')
       : '';
     const offerHtml = p.offerText
       ? ('<div class="pkg-offer-pill">' + escapeHtml(p.offerText) + '</div>')
       : ((pInfo && pInfo.badgeText) ? ('<div class="pkg-offer-pill">' + escapeHtml(pInfo.badgeText) + '</div>') : '');
-    return '<div class="pkg-tile' + (isSel ? ' selected' : '') + '" data-pkg="' + escapeHtml(key) + '" onclick="selectPackage(\'' + escapeHtml(key) + '\')">'
-      + badgeHtml
-      + '<div class="pkg-name">' + escapeHtml(p.name) + '</div>'
-      + priceHtml
-      + '<div class="pkg-meta">Up to ' + p.limit + ' guests &middot; ' + escapeHtml(p.hours) + '</div>'
-      + offerHtml
+    return '<div class="pkg-tile pkg-tone-' + (idx % 4) + (isSel ? ' selected' : '') + '" data-pkg="' + escapeHtml(key) + '" onclick="selectPackage(\'' + escapeHtml(key) + '\')">'
+      + '<div>' + pillHtml + '<div class="pkg-title">' + escapeHtml(p.name) + '</div><div class="pkg-guests">Up to ' + p.limit + ' guests</div></div>'
+      + '<div>' + priceHtml + '<div class="pkg-hours">' + escapeHtml(p.hours) + ' live spinning</div>' + offerHtml + '</div>'
       + '</div>';
   }).join('');
 }

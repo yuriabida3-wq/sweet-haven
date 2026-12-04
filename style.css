@@ -2022,3 +2022,52 @@ html, body { max-width: 100%; overflow-x: clip; }
   display: inline-flex; align-items: center; justify-content: center; padding: 7px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
 }
 .sh-top-jump-btn svg { width: 100%; height: 100%; }
+
+/* === SMART SCROLL-FADE HAMBURGER & BOOKING HERO PILL === */
+.hero-shortcut-wrap {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+}
+.hero-book-shortcut {
+  background: rgba(255, 255, 255, 0.18);
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  color: #fff;
+  padding: 10px 22px;
+  font-size: 0.9rem;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 22px rgba(136, 14, 79, 0.22);
+}
+.hero-book-shortcut:hover {
+  background: #fff;
+  color: var(--deep-pink);
+  transform: translateY(-2px);
+}
+.sh-hamburger-float {
+  transition: opacity 0.28s ease, transform 0.28s ease, background 0.28s ease, box-shadow 0.28s ease;
+}
+.sh-hamburger-float::after {
+  content: '';
+  position: fixed;
+  top: -14px;
+  right: -14px;
+  width: 82px;
+  height: 82px;
+  background: transparent;
+}
+.sh-hamburger-float.is-scrolled {
+  opacity: 0.14;
+  transform: scale(0.9);
+  background: rgba(255, 255, 255, 0.48);
+  box-shadow: none;
+  border-color: rgba(216, 27, 96, 0.25);
+}
+.sh-hamburger-float.is-scrolled:hover,
+.sh-hamburger-float.is-scrolled:focus-visible,
+.sh-hamburger-float.is-scrolled:active {
+  opacity: 1;
+  transform: scale(1);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 10px 26px rgba(216, 27, 96, 0.28);
+  border-color: #f48fb1;
+}

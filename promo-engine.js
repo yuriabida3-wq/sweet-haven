@@ -419,4 +419,22 @@
     getItemBadgeInfo: getItemBadgeInfo,
     renderDealsShowcase: renderDealsShowcase
   };
+
+  function initSmartHamburgerFade() {
+    var btns = document.querySelectorAll('.sh-hamburger-float');
+    if (!btns.length) return;
+    var update = function () {
+      var scrolled = (window.scrollY || window.pageYOffset || 0) > 40;
+      btns.forEach(function (b) {
+        b.classList.toggle('is-scrolled', scrolled);
+      });
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSmartHamburgerFade);
+  } else {
+    initSmartHamburgerFade();
+  }
 })(window);
