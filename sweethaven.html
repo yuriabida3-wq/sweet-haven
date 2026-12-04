@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.jsonbin.io; object-src 'none'; base-uri 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self';">
     <title>Sweet Haven | Owner Portal</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
@@ -83,12 +83,16 @@
     <div class="crop-canvas-wrap">
       <canvas id="cropCanvas" width="680" height="510"></canvas>
     </div>
+    <div class="crop-ratio-row" style="margin-top:10px;margin-bottom:4px;">
+      <button type="button" id="cropFitBtn" class="crop-btn-sec" style="padding:7px 12px;font-size:0.78rem;">Fit Full Photo (No Cut)</button>
+      <button type="button" id="cropFillBtn" class="crop-btn-sec" style="padding:7px 12px;font-size:0.78rem;">Fill Frame</button>
+      <button type="button" id="cropResetBtn" class="crop-btn-sec" style="padding:7px 12px;font-size:0.78rem;">Reset</button>
+    </div>
     <div class="crop-controls">
       <label for="cropZoom">Zoom</label>
-      <input type="range" id="cropZoom" min="1" max="3" step="0.02" value="1">
-      <button type="button" id="cropResetBtn" class="crop-btn-sec" style="padding:6px 10px;font-size:0.76rem;">Reset</button>
+      <input type="range" id="cropZoom" min="0.35" max="3" step="0.01" value="1">
     </div>
-    <div id="cropMeta" class="crop-meta">HD Output: 1280 x 960 px</div>
+    <div id="cropMeta" class="crop-meta">HD Compressed Output: 1024 x 768 px</div>
     <div class="crop-actions">
       <button type="button" id="cropCancelBtn" class="crop-btn-sec">Cancel</button>
       <button type="button" id="cropApplyBtn" class="crop-btn-primary">Apply Crop (HD)</button>
@@ -98,7 +102,7 @@
 
 <script src="receipt.js"></script>
 <script>
-const JSONBIN_BIN_ID = '6aac1335ffd5d1605312a216';
+let lastCloudAuthError = '';
 const OWNER_VAULT = {"iter":310000,"salt":"2VN/s+7gal00uqePUPG0hg==","iv":"SH5xa7bSxHjGyOPS","ct":"9wIf5AUyotjXCBWp5VVR4fuREznepu9OR8/uaL09ps9oNgOxgsuiA1KzqY25b6qmiayySCBV+YadfBrHCSS5KKqNtOo69brjKoMlPIV8uIDUu1T8FkYF+lLH6FhN4DnTgnZCJ3Nu57Vb+HI/K0CbPiseLAfFDNuwWilporLJeq9O8CWxy4aJfIX4tbqeKHkksJb94vXFfmVU3dAcioR2qxfFzMIeJAw/f4gbBDm422EXYKwnAZLx3Yqa7Z+Vu5h5s7G+QrubwGiM9u4+muZmlOsvryL/qIYg4uC1+A75HP0sumjyJjYYkcim3Cjb8dSzXNBGGt7jCeoe3O0S/8hrMIoQwDzNAVWzPabJRL5T+KkwuOQVMKk8Ok1auzSHrpAis7Gsu4coopL0Os5v5gsx7WB1U3tQUZu51CBnvfx+ImLYiBsuph/mQ76eOVaJZQAEY38MuRsFJ/kwlWyOGrubIovx8b9UvIsIZ+/BODvzk/kFOWtilaL1LVTL7n1ipbGJKdlfW0rd/14IxP3Ezn9H/Xxn1DP2p9JxUqt0Z5nk6gTmLptVQBTqMicvwq3+uSu0/1PRihO8EJ8LhXM3g+IbI5jXZgtUDybgzTX5ESnvCmKMwcGytVe9sFtjLpcK93Z/cOUh/+B4qccTHhfOhtSGXn7JM3epLoYUehE7apPvedbnoXvBhiia5OcfHE+uheiZmCrdYTZcC6OWlV4xH4cUJd9Hyg+wpk5Bii/qufM7rwR8HKNgOCCfbjAWPDI256RQ06b+Ym0+KkRyOAjDhlvm5Z/BHIy8PEbFbUJ7zglkN9VmFrVxa2vBX5nHxZEWkmv8GdvFuhLN36faI5rrCgUqrprZhUlqwmS9Z7Tu/kAvkaa4NCcnG8lu3yXOvzA5lCkm/BGpx8t+V06MI1YdVFHYVEkgVvRoKI0+sov0AGGBQ0sYG1yc/mtjz0Tk/ii57t3S+wcXWdRuZaon2yD/G1tGCxEeD9vh3ujU3lwAL7J7oPTdRyrUEu6RvN960AIe6zwS5g0RML/nm433K7kV5iAP75r/pdqFSBAcqIl8W07iFPb3pn4w2EiTeymTsQpucUUGFuM59/CBKo7Cu1+FRiNQk8W19t4lcZVqAyyjzXv2j2kWDDxxeBjM6wBuXOLZjIAhKgSiZHbK/zfVZQ7hPDUdHMjISlyc+YoI0ItwzwNEJV+3YkL4hDEBBMRki42DrNlEt4/kT48aKweFL7NzAD66jdCBYpahqeuRNmISYxMPb3TmlmwrIqTYgeB4AnZ1WA22id6K6/eYR8qAD43k6Ug+UHxR34xu6BuYv0oBY0n5LZLkb95n0TSACmRXpivpaLYre4/sUXvkyoy+XFNB0/EOrZy2hag+Wcu2jpN/Gloe/fdjCaT2UBdKSaoeSwqCbryg8GoysrN9tZ/UlcJ70tIoZfsho5dc1XhKlk34Z3ZgoaVSPbL4KXJvGoUU0PgMuI4Jgrd/GU3MxtolTSNso4YF3616ecjPlhHzNaI2/KgwjLS9mG6GG648TOWL6FikWqHcZeCOnJ8sBff7HRTBeLneiq6J+uItpe0h2w2ysaGX4KiqF3Ik30dWlnog6BjduegX2V8Vww0/pbymXmmLNGGvmZdFMOXzxSdgxFm6z/O6u1o7K0W1SsLcz3DJn+0FFHaTQpJmNs98H91mHqODFB2DTimDb7Dyd4kvsBwisb3yoOmUB6w5DPCBFHCbCg7BaASodsPd1viKcD2ff8Ih1iYqO1ny1zY72798MeZpnm6kIGt51pxvi/uo3CeY8xp8ZWwr4Df8FBWlYRWj0GHaaL3Sz0a33q1YA0LLvs0Clka9+L2pkIbBBdtTWnRmcyG7DCqFZvOPUzHtkGR/Md8AdHbgSc0QJxHB3WLZnQ4+vzgIAuQOwRIn10ODZc25rxpvMCZRQN92mKrbFCe9Zm3rgA67ucTCuB+FJgU9XiC2rk7wMXaKMdDM6/DpEFF0MOye1DBmdeKLICS0YK20+GRTOloMkEV0b1byKtfTW3OD7agcKW/uOTpqrzdJW8/5aL0E0irX1w6JhV7dCkOY5pClz9444+HLwLay/S6Sc1Mx9RwjCE0MLG1tRJArRQdBhivKaCDugzaeaALhCudjF8auGu541iRU6oQXY365UjJUb0Ut97J+y2F6UKtwF/zuRLE8LVCDQWqB5BENSuk+t+xDwmyUEkja5yHxb2U5rQqkI/dkXuobrUF3r+9Vyt8Q/yONL/1xGgaJ5iMDMbtqC/dye5iITFA4v2TSxKfaAqHma5X9D2IHGizVgiJwndSLzFWEE7dmqkACc3D0dJp38hco6sZqFdBt8kB7wxs2/JgxeURgmHIEa0bCgqPNv4aFux22FcOv72ovFDckOMuGHybvhInejc4ntm8Hsp2vm/CZE4Hr2vd0qipc4O5ucYVFA7R6qQ83qAQ9bBlPH8MAtPuTQKwIIaes4OyTeFh+/WvhR5zeSoDraS6Veu6ek5iNImdw8EsNKJz5YDGMI9yBLPBwp+aj3XdRu2qJUcQ2JFtIpTkC+Y+Zb6/MBmrMMaTjnYBw2iNjAgpT2GNQW0KLuvWeQ5emVJkXFeDOFpwegficBpXL/C/mJSfHo5XzThMmYskhBjE51zaCPrNwtmxUHDF7Jx5rSaIJUz54y8/plV0DN1JPezWPuRhEqAYRMaD5SkBSkHBzJkcRF8pixvguhdLmYrXE2J4ux18sOfXSLowTxCOe/bqgXcrdpmyUSOI8T8zCbhsrzlSr7FqccvQFiTbbWr5zfEDGp0iTgHwI+x0e9aKTzIYsAEGO3E7133hmeGpmg0/NkdKuAQNADuqwbB8xsahqadO+AQ9UnOZScg7ddJZMEOJVvuhCgL9ONeFlcQ7tw/MctFA9S+ZHFcqE5ePtXQ8JCe2X5nqMf9UQrQcO5PhEBpf5MbdVKc9Y3M7nyrDocIP6mM0C8D+XfJ76LQY63wsUzjy3Vub8lzA7frS7SDmrhiWejWE+aS586GfXscvTKrw1vtEN0LSX8aTcHetslPvKnTD6PCGHf6AWiHcgVyc3xAs+WEjzFnMdx5doI5tCnGb/OIu0y7O0iUvBGgjpyh4pm/GxcWX7gAIBIqT9ZIajfcHtmBa181he+Zn2x+yfJ+7xjoWeDAAFSzD+yy+DhHCoae9CukN4Jtu39uZ1mDJreLkypUyhgKjfIuYm2oOiGDALkwzsFlLKHwHUyFNBVUN/+wC4SJLbn4xw899MYPSQVyXK8NYRRiueidwSQNnDr5b9HQrHo7TooqZQ/IDt+I7TTmu+d3NYMuh3OlMza3A4zG6VI81i/h4Ofh1E9xWEJCBA0xBXuHmymIzhgytY6LjGEn6qBLwdEn21VRdBevk5RORQIXNibBc34nK9nl+jsH7kPtie+FwQ4zxn1TKRRkwcqorPK7R2jGYe7yLW1BRry48lrtQnLHOtfNeHEP7cvT8cHHaTL1T104/SXaBDAzMnsvYliH8cTQX6+HhmPgIB7lWvRTw3xIEUt/S4ez/PTkhzPZ1ITEpXE3Tqwd9KDXaTZDjrVQFkZHWaFtsbBA6cy6NtvQ5LWEJi1Sy+NwAaakecE/rHOLJgMvwZ7nuBLeVOSxneCZO8ZleJEVNVxOi6Het6JXesgu2fpVvRDu+rIwphWjNEQGTmmvrXm3FlOUGR3vXYsTrK0R0qjNm7WM+6MwmBVdUKWIrj99gW+JWitV43lgn5qT6EKzHq4crEd1AiYbEOUu6xA1UZdIBgrRfz7yaK57Cvhj+/vgUmJ7LDfge9tWnCeueSePmZxbvSbWQqSxnOKuoO2F01qPNj/hVfFtMiqOQTEZFyxwcYFLTSBkpbw/Y7tK2XBWnJ4Bx23fBoLPF3XGxVA5vLm1qA6+R9+ji0xKosO344FhiYnlWnMnwfasdwSD3a7las6jElNZfT3NI2wl6Pue5+NRIyd6xBur5M//VdF2eZXJLcqRKi7OPd5DAc8A62+eTQhLBttoezgN4VJM4Bo9+F6uWd68uBiQLKyy/lP/mtZKsxJAFjXFoVqEyEzWWWC5DTCTm2AtN6wFVzWJkotKIQv9Uuu7JAHEf5R1J2v5iBIa3G60i5uKBkWh1dO0jMwmdEWzdUX2Q7fgIycc/Anc3FHchxtR2qH1ppXEYEG8fg3CJSS2RbcXfZepswOmeyBCDpV096n8HGRLpTDHLLvtDYjbBs9wrz1VQy7U0ZMaXkJPbg48ZZSRnrdYn37gFAsxYa0syPooXYKknTZ/VmC1RZgVo6g1AEqhODtwsEKvxVTr0orRuFVglOvXw2MuEziziVc4EGpiUxk4Q38br6enODfnU/odeKBN9jGdhd0+Ks1/erA2QyU50llyf9V36R8Duz3HuP8xpg0W0hju9CzYBHOlkuqYYfyS4zSCZ0o1/ysKAjJn9ZQuCJfluXjQLYj1gAVTaaA9luo2b4UYlS7/IOTjVL/xosoI69W+ZJvnEc28LBPfqD3nnNsy0aaB0Plrojmn+DlgRAPesRZCBe/FVnkv5HOKM+sKxzprMxYxLm8Dd5tj+k4Rhg4mfJ3TAnhXex7y0HhIEwjLhH8bDUxTLln46ATeRRG8BwXvs4cc0sNsCiFIzARci4Xuy2GiHznVjXpGTqwPYQdn3CluwrA/w5QRAUOxrI5g/vE7KecefSOz2U8WiC6aidnH30Jm64jlRGvKnV95MijWXOJ3fzbV0lFhKr+VFLNt8+NbaVQxAjUp7YCppsRIBuvJTbcIESUPgCP8fkWbh2CuVj9DLzXoo+KIjRpu6wiGEn2MGh/rLWVpsGL74uYU3Cro7VH1YsElTV3FsJoUkrUemypWAnaqCGN3VJPXnVtoNCAc23QEDan2dBjmy2ZeclF76OBMbUnL8+QQH9wRfpu5ssAX8PhySVex9O44P4Q9mjuFJh5T2pPIz2XKWjJ7mLgk145ANiHm2mFPyNxJZmaNFJI8s7cUdqwFjbxUOcQmxjNtS9z/GdlzEqC1kMRWkmjs4xcOWvvcfPNf3yZgU7Lr9DHg2V8575zqCThCiPE0xSmSz2wR/ubM2ywxgMto+6nfoqhDwpoT6p1a1hrtEcst8cGFkMqgpU5rIGl/S+J4S8nz3YeOTdkwDsc3zIDsKuz1n581I0dzkf/LLvpdCWOKRTF3XdLsgZIOtZL50Ah136L/QA/RQuTFlMWIOOWIljZobGbAi/3/0MgakLLDzAAyJRhU0DfBHvlYM/v43FQAs98EzrF+7ogZsMoKF1x63RLuWzQVx/AiSXJIvqhJpiskmnJjTuNazURgDMVuA9+3pg9/TsY7krKboa0J2cWh2rBQGli2zh8mGDgrEFg64sxBC0vpGt/mbO/dMGhOGiXkNiVcCZXqQfCZSfN6yjPGs8r0dforb3LpKxr4nB3FVe3Pzrf0LXhWS4Ik61+9wZWeDlg49JOOHF1huS+FNoJ9pr02c2+wfzccIIMDPvT0pcZxZczXGup5+bRpkKk9WNerD1BIpsFQ+GTxFRJxhd6mpk7AzDhGeqOQy9X5E7HQ2YMY3XSpwBfW6qwpsf72x1dGSIlzoVKN1Pis4BpUFeCkduQTpZs0xD4cxKLWwOkgXVuEQFbr4HyPan9+ToMADYuhtDdb3oOzUu3BK1X9vn8vcLqdg/ynOifSjm4HuWhsl4XdOM/tlFRNuY9YX8+ZXZ1a8IMkXf3TbiiztFRQBeu0AANvFcL8JPi/dTEGWy8CMpr9QKGm98GHN1J3vAnN9wK5DEK0DIG9gFDgT+wzbHxNFA+G40SLIPX0chTcjEMQrSAYGjBU3AyiFSPZw8xIxcLm+/qBOZHEZzLoE/lsXnC2ZDS17Ppj9yMyxosHGsQAoQpDHRGx2Ha5W7j5Ig5NoVxFWgVGA6Vki7AZv44KlJJPXN4mBv72UHrF2xGfFupqKp3aRnD4i0odcQzr8P+h6JxGLp+/oyGqwfs9lDrzV3NvGjrlYhNEIY1vrGWfW5MD09/T3wY+pOO1jm3/+yWuXsj02c8t/CYPAP8gHGFyPsjXkctd+o6Skzic/+/YfrTbAsBhkvqO360UrlnZchtxhMiMcgZVJU0b0lra6vQyIRQwFmrg2V7iFd87epCg7mCtyebQTXm0kvjuBVjiMQYqA2jLbB272hyla7p60Wq/sYuAumIxlP9VV7NVWyvQ9J310mNzsTIl1XpJHEv5TadOKWbroA9jk7vLfmE4/zQQQK/MWrj1Zet0G/4HXXHhq55x//AK6g+tfEWKM5hgxKdMvV12pUQRSZMQCDhbQvU9bwkgV5uhBLSnBaukH5h3AdAOqGbxo7P6XxvqFxN4b5VMupuLr9tvQO2TKUtfeHVBtgDdD1mvfH8wAd9L0xwlq0yU2NPS/2/LrBAcnO/GFtl+1E9tk6MMqgGgkRYim4etiDDuiSkkgB2MOSYBuQ47QMJHtYBSr0NXXtMvYZyodmA3K+HZfYYGstgXaAY+fE5bLvgguvBSZ4FvITM1dta3FVVFi13itnFzxdoBvCqXqkAMi5K2pgYs5/7r2q0z/zt55FxnWBBvjKn1zdQdk5a+FLFn2Kheyb53qpD2GIBn4sAfmFGrVfN3DjJgrCfIi4SRw1W4vynF4yMPjOKkBZ70f4MEiw9Wj/+CRtPrR26HrkJfZYmAZxm6dOrsdidU+P0COTBZhT4tQGjOls16BcGMgjJYeV6umu7bp7lN4sjNt56PW3iBU5ObX36hEsswONkejyfC+sIpzp6C35CgOeAhqAT9DPomfZhTuk4WMEHaFNJsPeLvEl+wbhTclpGZA9IV/XBHd7oBLg4nrm64URJcIJLhnDW5V+PZuvtTtZdOxSeWM02oT4B5t6jEU+Tf6FWeamEWVkV3XO0kl9gbDHeAZJDBJ7IjOn3V8HRwZGSVxvHjGJKhYWwNKShbPw7ffvb5WvLZDl5DkDy7N9paMQ1TXZhnmMsg/IygpRhyEdEwgkC5gvv8ihk5p8Tkk2DZqzwkfdzFwdm4Xn/Io6d5db9LtTr1CPtO8AZ9+te2iCPsmnEE53rXfCkuZVOdoBZ3usQk15wfWKvTho4auRm0V0Qk9PV/NKPJXFA7wd2SVOJhuzqLpEgAcXSPhucVXAsCRVWRDf4JcKJG5jxIhmUanfRrKDWrTfYMHEI/EW/uhHcPof3Ry9a41u8L8z3qIvVWs8wLlxvoQkRz/vTLAJiOpFrn6CsGQ8FhjUGIXktjvjiGrH+8+VRZPj2iqBQgEHoMUPJLn2mkFtrcFdYyI7bG16Cvt3creqwUuwAZFYrpZQ0qvClsUFSxkfpTAMEdKRPnz74MRhO2uTAqEPcK3GfuF+T12L7xu8pWBxcArmptJyXWMhO7qEFpxKhcI7i7ui6oGl3wNdX/0pAtFAOHmqzF8ZfRcng+8AGiYbfUeKciftZNYK2WqjWlwxh5+lZF1EMG/eY8us3l+fn3vD4ldWJAYoAiekuFs/SdbLbpUaEU0SKRmlLUiW0PZmN5IT1HHL9sRWwz+DC/3PjDOelwKgDK1eHzWvULHoZAuKwXIOOtnQMg5TAH6RxOV8z4Eezne4vSersGRnlA5/d6GGxMlGBaTr8PtnbRD3tNgeAUv/G6KpQKpJ7HXQ7ECRlEZ1LtPkRnGxWlfTraefJD6VU2u9I3MWkB2hQv+6BlJ0wnoJkfKx8pL+yVxQoi4aSRrj0iwIi/hVnAZJvIB9einFhmFS4nLXpf6+NQuAGbO0gaIE7UBK4cJyxqqDJqjXmQjJH7Ush7ZeJdTKmUKb4UOT0LisCw/w4Yt4qL/870klNbHQ7PdNeWOZgAR5ES+wD5uhDUf1jsj4oBIk7kOrvXHPuoV8Ten0MTk6UWB26w7aI6Zd51F9JYIRYGokZj3mreMqRszF4fLSccWmg4A+cQ3Jd8kKUNO/js+IYKh0VcYQTnFkcuVQargiwpF3FXbwQHSXTDXX86wOFOcPqzX/Gronc6xhwQZ4jNLAy59IN9Ofm24j/gKJkzAcCNByyWYnEqIqJAbXINrmkWRGefN3VEop77IOW8/NKtVndem3h/b5fnez3BXKMzOHwAAg9SChOdZvq333IEyK+6K3EyYzKJtLxlaQIVqsZJY1FzqEa8yiree/7U/J+g1bMd4a3AbQIVbKrUyPvPJ9OsUizn4bBH/oz5cJKiYZm+NCYyJd0+xL9h/mL9yzNMmlPNJ1PjFTKP9OnRHIrjhag0Gr+Bvca+NmffLTm6hmcIKJlA=="};
 
 let sessionMasterKey = '';
@@ -236,13 +240,18 @@ function getProducts() { return JSON.parse(localStorage.getItem('sweetHavenProdu
 
 
 async function syncCloudAdminLogin(pass) {
+    lastCloudAuthError = '';
     try {
         const res = await fetch('/api/admin/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ passphrase: pass })
         });
-        if (!res.ok) return false;
+        if (!res.ok) {
+            const d = await res.json().catch(() => ({}));
+            lastCloudAuthError = d.error || ('HTTP ' + res.status);
+            return false;
+        }
         const oRes = await fetch('/api/admin/orders');
         if (oRes.ok) {
             const data = await oRes.json();
@@ -250,7 +259,10 @@ async function syncCloudAdminLogin(pass) {
             if (Array.isArray(data.bookings)) localStorage.setItem('sweetHavenBookings', JSON.stringify(data.bookings));
         }
         return true;
-    } catch (_) { return false; }
+    } catch (e) {
+        lastCloudAuthError = e && e.message ? e.message : 'Network error';
+        return false;
+    }
 }
 
 async function patchCloudStatus(id, status) {
@@ -271,21 +283,12 @@ async function deleteCloudRecord(id) {
 
 async function refreshCloudProducts() {
     try {
-        try {
-            const kvRes = await fetch('/api/products');
-            if (kvRes.ok) {
-                const kvData = await kvRes.json();
-                if (kvData && Array.isArray(kvData.products)) {
-                    try { localStorage.setItem('sweetHavenProducts', JSON.stringify(kvData.products)); } catch (_) {}
-                    return;
-                }
+        const kvRes = await fetch('/api/products');
+        if (kvRes.ok) {
+            const kvData = await kvRes.json();
+            if (kvData && Array.isArray(kvData.products)) {
+                try { localStorage.setItem('sweetHavenProducts', JSON.stringify(kvData.products)); } catch (_) {}
             }
-        } catch (_) {}
-        const res = await fetch('https://api.jsonbin.io/v3/b/' + JSONBIN_BIN_ID + '/latest', { headers: { 'X-Master-Key': sessionMasterKey } });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.record && Array.isArray(data.record.products)) {
-            try { localStorage.setItem('sweetHavenProducts', JSON.stringify(data.record.products)); } catch (_) {}
         }
     } catch (_) {}
 }
@@ -295,45 +298,33 @@ async function saveProductsToCloud(products) {
     const payload = JSON.stringify({ products: products });
     const sizeBytes = new Blob([payload]).size;
     if (sizeBytes > 24 * 1024 * 1024) {
-        alert('Total product data exceeds 24 MB limit.');
+        alert('Total product data exceeds Cloudflare KV 24 MB limit.');
         return false;
     }
 
-    let kvOk = false;
     try {
         const kvRes = await fetch('/api/products', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: payload
         });
-        if (kvRes.ok) kvOk = true;
-    } catch (_) {}
-
-    let jbOk = false;
-    let jbStatus = 0;
-    if (sizeBytes <= 98000 || !kvOk) {
-        try {
-            const res = await fetch('https://api.jsonbin.io/v3/b/' + JSONBIN_BIN_ID, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json', 'X-Master-Key': sessionMasterKey },
-                body: payload
-            });
-            jbStatus = res.status;
-            if (res.ok) jbOk = true;
-        } catch (_) {}
-    }
-
-    if (!kvOk && !jbOk) {
-        if (jbStatus === 403 || jbStatus === 413 || sizeBytes > 98000) {
-            alert('JSONBin free tier rejects bins over 100 KB (current: ' + Math.round(sizeBytes / 1024) + ' KB). Deploy on Cloudflare Pages with KV DB bound for full 25 MB HD storage.');
-        } else {
-            alert('Cloud save failed (' + (jbStatus || 'network') + ').');
+        if (!kvRes.ok) {
+            const errData = await kvRes.json().catch(() => ({}));
+            if (kvRes.status === 401) {
+                alert('Cloudflare admin session failed (' + (lastCloudAuthError || errData.error || 'Unauthorized') + '). Check that ADMIN_PASSWORD and SESSION_SECRET are set in Cloudflare Pages, Retry Deployment, and log in again.');
+            } else if (kvRes.status === 503) {
+                alert('Cloudflare KV binding "DB" is not active yet. Bind sweet-haven-db as DB in Pages Settings -> Bindings and Retry Deployment.');
+            } else {
+                alert('Cloudflare save failed (' + kvRes.status + '): ' + (errData.error || 'Unknown error'));
+            }
+            return false;
         }
+        try { localStorage.setItem('sweetHavenProducts', JSON.stringify(products)); } catch (_) {}
+        return true;
+    } catch (e) {
+        alert('Network error saving to Cloudflare KV: ' + (e && e.message ? e.message : 'offline'));
         return false;
     }
-
-    try { localStorage.setItem('sweetHavenProducts', JSON.stringify(products)); } catch (_) {}
-    return true;
 }
 
 function addFlavorTag() {
@@ -592,6 +583,8 @@ async function adjustProductStock(id, delta) {
 }
 
 let cropRawDataUrl = '';
+let merchRawDataUrl = '';
+let hofRawDataUrl = '';
 let cropOnApplyCallback = null;
 const cropState = {
     img: null,
@@ -607,17 +600,71 @@ const cropState = {
 };
 
 function getCropCanvasDims() {
-    if (cropState.mode === '1:1') return { cw: 600, ch: 600, outW: 1200, outH: 1200 };
+    if (cropState.mode === '1:1') return { cw: 560, ch: 560, outW: 960, outH: 960 };
     if (cropState.mode === 'full' && cropState.img) {
-        const nw = cropState.img.naturalWidth || 1280;
-        const nh = cropState.img.naturalHeight || 960;
-        const scale = Math.min(1, 1440 / Math.max(nw, nh));
+        const nw = cropState.img.naturalWidth || 1024;
+        const nh = cropState.img.naturalHeight || 768;
+        const scale = Math.min(1, 1280 / Math.max(nw, nh));
         const outW = Math.max(1, Math.round(nw * scale));
         const outH = Math.max(1, Math.round(nh * scale));
-        const pScale = Math.min(680 / nw, 510 / nh);
+        const pScale = Math.min(640 / nw, 480 / nh);
         return { cw: Math.max(1, Math.round(nw * pScale)), ch: Math.max(1, Math.round(nh * pScale)), outW: outW, outH: outH };
     }
-    return { cw: 680, ch: 510, outW: 1280, outH: 960 };
+    return { cw: 640, ch: 480, outW: 1024, outH: 768 };
+}
+
+function getFitZoomRatio(img, cw, ch) {
+    if (!img) return 1;
+    const nw = img.naturalWidth || img.width || cw;
+    const nh = img.naturalHeight || img.height || ch;
+    const cover = Math.max(cw / nw, ch / nh);
+    const contain = Math.min(cw / nw, ch / nh);
+    return Math.max(0.25, Math.min(1, contain / cover));
+}
+
+function renderCroppedCanvas(ctx, w, h, img, panScaleFactor, drawGuides) {
+    const nw = img.naturalWidth || img.width;
+    const nh = img.naturalHeight || img.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#fff5f8';
+    ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    if (cropState.mode === 'full') {
+        ctx.drawImage(img, 0, 0, w, h);
+        return;
+    }
+
+    const coverScale = Math.max(w / nw, h / nh);
+    const scale = coverScale * cropState.zoom;
+    const drawW = nw * scale;
+    const drawH = nh * scale;
+
+    // When zoomed out below coverScale, paint a soft studio blurred backdrop so nothing is cut off
+    if (drawW < w - 1 || drawH < h - 1) {
+        ctx.save();
+        try { ctx.filter = 'blur(22px) brightness(1.06)'; } catch (_) {}
+        const bgW = nw * coverScale * 1.12;
+        const bgH = nh * coverScale * 1.12;
+        ctx.drawImage(img, (w - bgW) / 2, (h - bgH) / 2, bgW, bgH);
+        ctx.restore();
+        ctx.fillStyle = 'rgba(255, 245, 248, 0.34)';
+        ctx.fillRect(0, 0, w, h);
+    }
+
+    const dx = w / 2 + (cropState.panX * panScaleFactor) - drawW / 2;
+    const dy = h / 2 + (cropState.panY * panScaleFactor) - drawH / 2;
+    ctx.drawImage(img, dx, dy, drawW, drawH);
+
+    if (drawGuides) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.lineWidth = 1.5;
+        [1 / 3, 2 / 3].forEach(function (f) {
+            ctx.beginPath(); ctx.moveTo(w * f, 0); ctx.lineTo(w * f, h); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, h * f); ctx.lineTo(w, h * f); ctx.stroke();
+        });
+    }
 }
 
 function drawCropPreview() {
@@ -629,43 +676,27 @@ function drawCropPreview() {
         canvas.width = dims.cw;
         canvas.height = dims.ch;
     }
-    const ctx = canvas.getContext('2d');
-    const nw = cropState.img.naturalWidth || cropState.img.width;
-    const nh = cropState.img.naturalHeight || cropState.img.height;
-    ctx.clearRect(0, 0, dims.cw, dims.ch);
-    ctx.fillStyle = '#fff5f8';
-    ctx.fillRect(0, 0, dims.cw, dims.ch);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
 
-    if (cropState.mode === 'full') {
-        ctx.drawImage(cropState.img, 0, 0, dims.cw, dims.ch);
-        if (meta) meta.innerText = 'Full HD (No Crop): ' + dims.outW + ' x ' + dims.outH + ' px';
-        return;
+    if (cropState.mode !== 'full') {
+        const nw = cropState.img.naturalWidth || cropState.img.width;
+        const nh = cropState.img.naturalHeight || cropState.img.height;
+        const scale = Math.max(dims.cw / nw, dims.ch / nh) * cropState.zoom;
+        const drawW = nw * scale;
+        const drawH = nh * scale;
+        const maxPanX = Math.max(24, Math.abs(drawW - dims.cw) / 2);
+        const maxPanY = Math.max(24, Math.abs(drawH - dims.ch) / 2);
+        cropState.panX = Math.max(-maxPanX, Math.min(maxPanX, cropState.panX));
+        cropState.panY = Math.max(-maxPanY, Math.min(maxPanY, cropState.panY));
     }
 
-    const baseScale = Math.max(dims.cw / nw, dims.ch / nh);
-    const scale = baseScale * cropState.zoom;
-    const drawW = nw * scale;
-    const drawH = nh * scale;
-    const maxPanX = Math.max(0, (drawW - dims.cw) / 2);
-    const maxPanY = Math.max(0, (drawH - dims.ch) / 2);
-    cropState.panX = Math.max(-maxPanX, Math.min(maxPanX, cropState.panX));
-    cropState.panY = Math.max(-maxPanY, Math.min(maxPanY, cropState.panY));
+    const ctx = canvas.getContext('2d');
+    renderCroppedCanvas(ctx, dims.cw, dims.ch, cropState.img, 1, cropState.mode !== 'full');
 
-    const dx = dims.cw / 2 + cropState.panX - drawW / 2;
-    const dy = dims.ch / 2 + cropState.panY - drawH / 2;
-    ctx.drawImage(cropState.img, dx, dy, drawW, drawH);
-
-    // Subtle rule-of-thirds guides
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-    ctx.lineWidth = 1.5;
-    [1 / 3, 2 / 3].forEach(function (f) {
-        ctx.beginPath(); ctx.moveTo(dims.cw * f, 0); ctx.lineTo(dims.cw * f, dims.ch); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, dims.ch * f); ctx.lineTo(dims.cw, dims.ch * f); ctx.stroke();
-    });
-
-    if (meta) meta.innerText = 'HD Output: ' + dims.outW + ' x ' + dims.outH + ' px';
+    if (meta) {
+        meta.innerText = cropState.mode === 'full'
+            ? ('Full Uncropped HD: ' + dims.outW + ' x ' + dims.outH + ' px (compressed WebP)')
+            : ('HD Card Frame (' + cropState.mode + '): ' + dims.outW + ' x ' + dims.outH + ' px · Zoom ' + Math.round(cropState.zoom * 100) + '%');
+    }
 }
 
 function exportCroppedHdImage() {
@@ -675,53 +706,93 @@ function exportCroppedHdImage() {
     out.width = dims.outW;
     out.height = dims.outH;
     const ctx = out.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, dims.outW, dims.outH);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
+    const factor = dims.outW / dims.cw;
+    renderCroppedCanvas(ctx, dims.outW, dims.outH, cropState.img, factor, false);
 
-    if (cropState.mode === 'full') {
-        ctx.drawImage(cropState.img, 0, 0, dims.outW, dims.outH);
-    } else {
-        const nw = cropState.img.naturalWidth || cropState.img.width;
-        const nh = cropState.img.naturalHeight || cropState.img.height;
-        const baseScale = Math.max(dims.cw / nw, dims.ch / nh);
-        const scale = baseScale * cropState.zoom;
-        const drawW = nw * scale;
-        const drawH = nh * scale;
-        const dx = dims.cw / 2 + cropState.panX - drawW / 2;
-        const dy = dims.ch / 2 + cropState.panY - drawH / 2;
-        const factor = dims.outW / dims.cw;
-        ctx.drawImage(cropState.img, dx * factor, dy * factor, drawW * factor, drawH * factor);
-    }
-
-    let data = out.toDataURL('image/webp', 0.96);
-    if (!data.startsWith('data:image/webp')) {
-        data = out.toDataURL('image/jpeg', 0.96);
+    // Smart adaptive WebP compression: keeps crisp HD detail while staying compact (~40-115 KB)
+    const qualities = [0.86, 0.80, 0.74, 0.68];
+    let data = '';
+    for (let i = 0; i < qualities.length; i++) {
+        let candidate = out.toDataURL('image/webp', qualities[i]);
+        if (!candidate.startsWith('data:image/webp')) {
+            candidate = out.toDataURL('image/jpeg', qualities[i]);
+        }
+        data = candidate;
+        if ((candidate.length * 0.75) <= 115 * 1024) break;
     }
     return data;
 }
 
-function openCropperWithDataUrl(dataUrl) {
+function setCropModeUI(mode) {
+    cropState.mode = mode || '4:3';
+    document.querySelectorAll('[data-crop-mode]').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-crop-mode') === cropState.mode);
+    });
+    const zoomEl = document.getElementById('cropZoom');
+    const dims = getCropCanvasDims();
+    const fitZ = getFitZoomRatio(cropState.img, dims.cw, dims.ch);
+    cropState.zoom = 1;
+    cropState.panX = 0;
+    cropState.panY = 0;
+    if (zoomEl) {
+        zoomEl.min = String(Math.min(0.35, Number((fitZ * 0.9).toFixed(2))));
+        zoomEl.value = '1';
+        zoomEl.disabled = cropState.mode === 'full';
+    }
+    const fitBtn = document.getElementById('cropFitBtn');
+    const fillBtn = document.getElementById('cropFillBtn');
+    if (fitBtn) fitBtn.disabled = cropState.mode === 'full';
+    if (fillBtn) fillBtn.disabled = cropState.mode === 'full';
+    drawCropPreview();
+}
+
+function openCropperWithDataUrl(dataUrl, preferredMode, startFit) {
     const modal = document.getElementById('cropModal');
     const zoomEl = document.getElementById('cropZoom');
     const img = new Image();
     img.onerror = function () { alert('Could not load image for cropping.'); };
     img.onload = function () {
         cropState.img = img;
-        cropState.zoom = 1;
-        cropState.panX = 0;
-        cropState.panY = 0;
-        if (zoomEl) zoomEl.value = '1';
-        drawCropPreview();
+        setCropModeUI(preferredMode || cropState.mode || '4:3');
+        if (startFit && cropState.mode !== 'full') {
+            const dims = getCropCanvasDims();
+            const fitZ = getFitZoomRatio(img, dims.cw, dims.ch);
+            cropState.zoom = Number(fitZ.toFixed(2));
+            if (zoomEl) zoomEl.value = String(cropState.zoom);
+            drawCropPreview();
+        }
         if (modal) modal.classList.add('open');
     };
     img.src = dataUrl;
 }
 
+function ensureProductRecropBtn() {
+    const info = document.getElementById('imageSizeInfo');
+    if (!info || !info.parentNode) return;
+    let rc = document.getElementById('recropBtn');
+    if (!rc) {
+        rc = document.createElement('button');
+        rc.type = 'button';
+        rc.id = 'recropBtn';
+        rc.className = 'recrop-mini-btn';
+        rc.innerText = 'Adjust Crop';
+        rc.addEventListener('click', function () {
+            const src = cropRawDataUrl || base64Image || (document.getElementById('imagePreview') && document.getElementById('imagePreview').src) || '';
+            if (!src || src.startsWith('data:image/svg+xml')) { alert('Upload an image first to adjust crop.'); return; }
+            cropRawDataUrl = src;
+            cropOnApplyCallback = null;
+            openCropperWithDataUrl(src, '4:3');
+        });
+        info.parentNode.insertBefore(rc, info.nextSibling);
+    }
+    rc.style.display = 'inline-block';
+}
+
 (function bindCropperEvents() {
     const canvas = document.getElementById('cropCanvas');
     const zoomEl = document.getElementById('cropZoom');
+    const fitBtn = document.getElementById('cropFitBtn');
+    const fillBtn = document.getElementById('cropFillBtn');
     const resetBtn = document.getElementById('cropResetBtn');
     const cancelBtn = document.getElementById('cropCancelBtn');
     const applyBtn = document.getElementById('cropApplyBtn');
@@ -730,23 +801,37 @@ function openCropperWithDataUrl(dataUrl) {
 
     document.querySelectorAll('[data-crop-mode]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-            document.querySelectorAll('[data-crop-mode]').forEach(function (b) { b.classList.remove('active'); });
-            btn.classList.add('active');
-            cropState.mode = btn.getAttribute('data-crop-mode') || '4:3';
-            cropState.zoom = 1;
-            cropState.panX = 0;
-            cropState.panY = 0;
-            if (zoomEl) {
-                zoomEl.value = '1';
-                zoomEl.disabled = cropState.mode === 'full';
-            }
-            drawCropPreview();
+            setCropModeUI(btn.getAttribute('data-crop-mode') || '4:3');
         });
     });
 
     if (zoomEl) {
         zoomEl.addEventListener('input', function () {
             cropState.zoom = parseFloat(zoomEl.value) || 1;
+            drawCropPreview();
+        });
+    }
+
+    if (fitBtn) {
+        fitBtn.addEventListener('click', function () {
+            if (cropState.mode === 'full') setCropModeUI('4:3');
+            const dims = getCropCanvasDims();
+            const fitZ = getFitZoomRatio(cropState.img, dims.cw, dims.ch);
+            cropState.zoom = Number(fitZ.toFixed(2));
+            cropState.panX = 0;
+            cropState.panY = 0;
+            if (zoomEl) zoomEl.value = String(cropState.zoom);
+            drawCropPreview();
+        });
+    }
+
+    if (fillBtn) {
+        fillBtn.addEventListener('click', function () {
+            if (cropState.mode === 'full') setCropModeUI('4:3');
+            cropState.zoom = 1;
+            cropState.panX = 0;
+            cropState.panY = 0;
+            if (zoomEl) zoomEl.value = '1';
             drawCropPreview();
         });
     }
@@ -786,6 +871,7 @@ function openCropperWithDataUrl(dataUrl) {
 
     if (cancelBtn) {
         cancelBtn.addEventListener('click', function () {
+            cropOnApplyCallback = null;
             if (modal) modal.classList.remove('open');
         });
     }
@@ -794,27 +880,21 @@ function openCropperWithDataUrl(dataUrl) {
         applyBtn.addEventListener('click', function () {
             const hdData = exportCroppedHdImage();
             if (!hdData) return;
-            if (typeof cropOnApplyCallback === 'function') { const cb = cropOnApplyCallback; cropOnApplyCallback = null; cb(hdData, getCropCanvasDims()); if (modal) modal.classList.remove('open'); return; }
+            const dims = getCropCanvasDims();
+            const kb = Math.round((hdData.length * 0.75) / 1024);
+            if (typeof cropOnApplyCallback === 'function') {
+                const cb = cropOnApplyCallback;
+                cropOnApplyCallback = null;
+                cb(hdData, dims, kb);
+                if (modal) modal.classList.remove('open');
+                return;
+            }
             base64Image = hdData;
             const o = document.getElementById('imagePreview');
             const info = document.getElementById('imageSizeInfo');
-            if (o) { o.src = hdData; o.style.display = 'block'; }
-            const dims = getCropCanvasDims();
-            const kb = Math.round((hdData.length * 0.75) / 1024);
-            if (info) info.innerText = 'HD Cropped Ready: ' + dims.outW + 'x' + dims.outH + ' (' + kb + ' KB)';
-            let rc = document.getElementById('recropBtn');
-            if (!rc && info && info.parentNode) {
-                rc = document.createElement('button');
-                rc.type = 'button';
-                rc.id = 'recropBtn';
-                rc.className = 'recrop-mini-btn';
-                rc.innerText = 'Adjust Crop';
-                rc.addEventListener('click', function () {
-                    if (cropRawDataUrl) openCropperWithDataUrl(cropRawDataUrl);
-                });
-                info.parentNode.insertBefore(rc, info.nextSibling);
-            }
-            if (rc) rc.style.display = 'inline-block';
+            if (o) { o.src = hdData; o.style.display = 'block'; o.style.objectFit = 'contain'; o.style.background = '#fff5f8'; }
+            if (info) info.innerText = 'HD Ready: ' + dims.outW + 'x' + dims.outH + ' (' + kb + ' KB WebP)';
+            ensureProductRecropBtn();
             if (modal) modal.classList.remove('open');
         });
     }
@@ -833,9 +913,11 @@ async function previewImage(e) {
     const file = e.target.files && e.target.files[0]; if (!file) return;
     const info = document.getElementById('imageSizeInfo');
     if (info) info.innerText = 'Opening HD cropper...';
+    cropOnApplyCallback = null;
     try {
         cropRawDataUrl = await compressImageFile(file);
-        openCropperWithDataUrl(cropRawDataUrl);
+        e.target.value = '';
+        openCropperWithDataUrl(cropRawDataUrl, '4:3');
     } catch (err) {
         if (info) info.innerText = 'Error: ' + err.message;
         base64Image = '';
@@ -880,8 +962,11 @@ function editProduct(id) {
     if (document.getElementById('prodLowStock')) document.getElementById('prodLowStock').value = p.lowStockThreshold || 5;
     if (document.getElementById('prodPresets')) document.getElementById('prodPresets').value = formatPresetsInput(p.presets);
     editingFlavors = [...(p.flavors || [])]; renderFlavorTags();
-    const pr = document.getElementById('imagePreview'); pr.src = sanitizeImageUrl(p.image); pr.style.display = 'block';
-    base64Image = ''; document.querySelector('.manager-form').scrollIntoView({ behavior: 'smooth' });
+    const pr = document.getElementById('imagePreview'); pr.src = sanitizeImageUrl(p.image); pr.style.display = 'block'; pr.style.objectFit = 'contain';
+    cropRawDataUrl = sanitizeImageUrl(p.image);
+    base64Image = '';
+    if (cropRawDataUrl && !cropRawDataUrl.startsWith('data:image/svg+xml')) ensureProductRecropBtn();
+    document.querySelector('.manager-form').scrollIntoView({ behavior: 'smooth' });
 }
 async function deleteProduct(id) {
     if (!confirm('Delete this product?')) return;
@@ -897,6 +982,8 @@ function clearForm() {
     if (document.getElementById('prodLowStock')) document.getElementById('prodLowStock').value = '5';
     document.getElementById('imagePreview').style.display = 'none';
     const si = document.getElementById('imageSizeInfo'); if (si) si.innerText = '';
+    const rcb = document.getElementById('recropBtn'); if (rcb) rcb.style.display = 'none';
+    cropRawDataUrl = '';
     renderFlavorTags(); base64Image = '';
 }
 
@@ -925,21 +1012,30 @@ async function refreshHofEntries() {
 }
 
 async function saveHofEntriesToCloud(entries) {
-    hofListCache = entries;
-    try { localStorage.setItem('sweetHavenHof', JSON.stringify(entries)); } catch (_) {}
     try {
         const res = await fetch('/api/hall-of-fame', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ entries: entries })
         });
-        if (res.ok) return true;
-        if (res.status === 401) {
-            alert('Cloud session expired. Log in again on live site to sync Hall of Fame.');
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            if (res.status === 401) {
+                alert('Cloudflare session failed (' + (lastCloudAuthError || errData.error || 'Unauthorized') + '). Check ADMIN_PASSWORD in Cloudflare and log in again.');
+            } else if (res.status === 503) {
+                alert('Cloudflare KV binding "DB" is not active yet.');
+            } else {
+                alert('Failed saving Hall of Fame (' + res.status + '): ' + (errData.error || 'Unknown error'));
+            }
             return false;
         }
-    } catch (_) {}
-    return true;
+        hofListCache = entries;
+        try { localStorage.setItem('sweetHavenHof', JSON.stringify(entries)); } catch (_) {}
+        return true;
+    } catch (e) {
+        alert('Network error saving Hall of Fame: ' + (e && e.message ? e.message : 'offline'));
+        return false;
+    }
 }
 
 function renderHofManagerList() {
@@ -990,6 +1086,7 @@ function mountHofAdminTab() {
         + '    <div class="form-group"><label>Portrait Photo (HD Cropper):</label><input type="file" id="hofImgInput" accept="image/*" class="form-input">'
         + '      <img id="hofImgPreview" alt="Preview" style="display:none;width:110px;height:110px;border-radius:50%;object-fit:cover;margin:10px auto;border:3px solid #d81b60;">'
         + '      <div id="hofImgInfo" style="font-size:0.78rem;color:#6e4b59;margin-top:4px;"></div>'
+        + '      <button type="button" id="hofRecropBtn" class="recrop-mini-btn" style="display:none;">Adjust Crop</button>'
         + '    </div>'
         + '    <button type="button" id="hofSaveBtn" class="btn btn-primary" style="width:100%;">Save Hall of Fame Entry</button>'
         + '    <button type="button" id="hofCancelEditBtn" class="btn" style="width:100%;margin-top:8px;display:none;background:#fce4ec;color:#ad1457;">Cancel Edit</button>'
@@ -998,21 +1095,32 @@ function mountHofAdminTab() {
         + '</div>';
     productsTab.parentNode.insertBefore(hofTab, productsTab.nextSibling);
 
+    function applyHofCropResult(hdData, dims, kb) {
+        hofBase64Image = hdData;
+        const prev = document.getElementById('hofImgPreview');
+        const info = document.getElementById('hofImgInfo');
+        const rc = document.getElementById('hofRecropBtn');
+        if (prev) { prev.src = hdData; prev.style.display = 'block'; }
+        if (info) info.innerText = 'HD Portrait Ready: ' + dims.outW + 'x' + dims.outH + ' (' + kb + ' KB WebP)';
+        if (rc) rc.style.display = 'inline-block';
+    }
+
+    document.getElementById('hofRecropBtn').addEventListener('click', () => {
+        const src = hofRawDataUrl || hofBase64Image;
+        if (!src) { alert('Upload a portrait photo first.'); return; }
+        hofRawDataUrl = src;
+        cropOnApplyCallback = applyHofCropResult;
+        openCropperWithDataUrl(src, '1:1');
+    });
+
     document.getElementById('hofImgInput').addEventListener('change', async (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const dataUrl = await compressImageFile(file);
-        cropRawDataUrl = dataUrl;
-        const sqBtn = document.querySelector('[data-crop-mode="1:1"]');
-        if (sqBtn) sqBtn.click();
-        cropOnApplyCallback = (hdData, dims) => {
-            hofBase64Image = hdData;
-            const prev = document.getElementById('hofImgPreview');
-            const info = document.getElementById('hofImgInfo');
-            if (prev) { prev.src = hdData; prev.style.display = 'block'; }
-            if (info) info.innerText = 'HD Portrait Ready: ' + dims.outW + 'x' + dims.outH;
-        };
-        openCropperWithDataUrl(dataUrl);
+        e.target.value = '';
+        hofRawDataUrl = dataUrl;
+        cropOnApplyCallback = applyHofCropResult;
+        openCropperWithDataUrl(dataUrl, '1:1');
     });
 
     document.getElementById('hofSaveBtn').addEventListener('click', async () => {
@@ -1029,22 +1137,27 @@ function mountHofAdminTab() {
         } else {
             items.unshift({ id: 'hof-' + Date.now(), name, badge, description, image: hofBase64Image });
         }
-        await saveHofEntriesToCloud(items);
+        if (!(await saveHofEntriesToCloud(items))) return;
         hofEditingId = null;
         hofBase64Image = '';
+        hofRawDataUrl = '';
         document.getElementById('hofName').value = '';
         document.getElementById('hofDesc').value = '';
         document.getElementById('hofImgPreview').style.display = 'none';
         document.getElementById('hofImgInfo').innerText = '';
+        document.getElementById('hofRecropBtn').style.display = 'none';
         document.getElementById('hofCancelEditBtn').style.display = 'none';
         renderHofManagerList();
+        alert('Hall of Fame saved to Cloudflare!');
     });
 
     document.getElementById('hofCancelEditBtn').addEventListener('click', () => {
-        hofEditingId = null; hofBase64Image = '';
+        hofEditingId = null; hofBase64Image = ''; hofRawDataUrl = '';
         document.getElementById('hofName').value = '';
         document.getElementById('hofDesc').value = '';
         document.getElementById('hofImgPreview').style.display = 'none';
+        document.getElementById('hofImgInfo').innerText = '';
+        document.getElementById('hofRecropBtn').style.display = 'none';
         document.getElementById('hofCancelEditBtn').style.display = 'none';
     });
 
@@ -1058,12 +1171,14 @@ function mountHofAdminTab() {
             if (!found) return;
             hofEditingId = id;
             hofBase64Image = found.image || '';
+            hofRawDataUrl = found.image || '';
             document.getElementById('hofName').value = found.name || '';
             document.getElementById('hofBadge').value = found.badge || '';
             document.getElementById('hofDesc').value = found.description || '';
             if (found.image) {
                 const prev = document.getElementById('hofImgPreview');
-                prev.src = found.image; prev.style.display = 'block';
+                prev.src = sanitizeImageUrl(found.image); prev.style.display = 'block';
+                document.getElementById('hofRecropBtn').style.display = 'inline-block';
             }
             document.getElementById('hofCancelEditBtn').style.display = 'block';
         } else if (del) {
@@ -1107,18 +1222,30 @@ async function refreshMerchCloud() {
 }
 
 async function saveMerchToCloud(items) {
-    merchCache = items;
-    try { localStorage.setItem('sweetHavenMerch', JSON.stringify(items)); } catch (_) {}
     try {
         const res = await fetch('/api/merch', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ merch: items })
         });
-        if (res.ok) return true;
-        if (res.status === 401) { alert('Session expired. Log in again on live site to sync Merch.'); return false; }
-    } catch (_) {}
-    return true;
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            if (res.status === 401) {
+                alert('Cloudflare session failed (' + (lastCloudAuthError || errData.error || 'Unauthorized') + '). Check ADMIN_PASSWORD in Cloudflare and log in again.');
+            } else if (res.status === 503) {
+                alert('Cloudflare KV binding "DB" is not active yet.');
+            } else {
+                alert('Failed saving Merch (' + res.status + '): ' + (errData.error || 'Unknown error'));
+            }
+            return false;
+        }
+        merchCache = items;
+        try { localStorage.setItem('sweetHavenMerch', JSON.stringify(items)); } catch (_) {}
+        return true;
+    } catch (e) {
+        alert('Network error saving Merch: ' + (e && e.message ? e.message : 'offline'));
+        return false;
+    }
 }
 
 function renderMerchAdminList() {
@@ -1192,8 +1319,9 @@ function mountMerchAndStockFields() {
         + '      <div class="form-group" style="flex:1;"><label>Low Alert At:</label><input type="number" id="merchLowStock" min="1" value="5" class="form-input"></div>'
         + '    </div>'
         + '    <div class="form-group"><label>Merch Photo (4:3 HD Cropper):</label><input type="file" id="merchImgInput" accept="image/*" class="form-input">'
-        + '      <img id="merchImgPreview" alt="Merch Preview" style="display:none;width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-top:8px;">'
+        + '      <img id="merchImgPreview" alt="Merch Preview" style="display:none;width:100%;max-height:190px;object-fit:contain;background:#fff5f8;border-radius:12px;margin-top:8px;">'
         + '      <div id="merchImgInfo" style="font-size:0.78rem;color:#6e4b59;margin-top:4px;"></div>'
+        + '      <button type="button" id="merchRecropBtn" class="recrop-mini-btn" style="display:none;">Adjust Crop</button>'
         + '    </div>'
         + '    <button type="button" id="merchSaveBtn" class="btn btn-primary" style="width:100%;">Save Merch Item</button>'
         + '    <button type="button" id="merchCancelBtn" class="btn" style="width:100%;margin-top:8px;display:none;background:#fce4ec;color:#ad1457;">Cancel Edit</button>'
@@ -1202,21 +1330,32 @@ function mountMerchAndStockFields() {
         + '</div>';
     productsTab.parentNode.insertBefore(merchTab, productsTab.nextSibling);
 
+    function applyMerchCropResult(hdData, dims, kb) {
+        merchBase64Image = hdData;
+        const prev = document.getElementById('merchImgPreview');
+        const info = document.getElementById('merchImgInfo');
+        const rc = document.getElementById('merchRecropBtn');
+        if (prev) { prev.src = hdData; prev.style.display = 'block'; }
+        if (info) info.innerText = 'HD Ready: ' + dims.outW + 'x' + dims.outH + ' (' + kb + ' KB WebP)';
+        if (rc) rc.style.display = 'inline-block';
+    }
+
+    document.getElementById('merchRecropBtn').addEventListener('click', () => {
+        const src = merchRawDataUrl || merchBase64Image;
+        if (!src) { alert('Upload a merch photo first.'); return; }
+        merchRawDataUrl = src;
+        cropOnApplyCallback = applyMerchCropResult;
+        openCropperWithDataUrl(src, '4:3');
+    });
+
     document.getElementById('merchImgInput').addEventListener('change', async (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const dataUrl = await compressImageFile(file);
-        cropRawDataUrl = dataUrl;
-        const cardBtn = document.querySelector('[data-crop-mode="4:3"]');
-        if (cardBtn) cardBtn.click();
-        cropOnApplyCallback = (hdData, dims) => {
-            merchBase64Image = hdData;
-            const prev = document.getElementById('merchImgPreview');
-            const info = document.getElementById('merchImgInfo');
-            if (prev) { prev.src = hdData; prev.style.display = 'block'; }
-            if (info) info.innerText = 'HD Cropped Ready: ' + dims.outW + 'x' + dims.outH;
-        };
-        openCropperWithDataUrl(dataUrl);
+        e.target.value = '';
+        merchRawDataUrl = dataUrl;
+        cropOnApplyCallback = applyMerchCropResult;
+        openCropperWithDataUrl(dataUrl, '4:3');
     });
 
     document.getElementById('merchSaveBtn').addEventListener('click', async () => {
@@ -1239,21 +1378,25 @@ function mountMerchAndStockFields() {
         } else {
             items.push({ id: 'm' + Date.now(), name, price, desc, offer, flavors: [], presets, stock, lowStockThreshold, image: merchBase64Image });
         }
-        await saveMerchToCloud(items);
-        merchEditingId = null; merchBase64Image = '';
+        if (!(await saveMerchToCloud(items))) return;
+        merchEditingId = null; merchBase64Image = ''; merchRawDataUrl = '';
         ['merchName','merchPrice','merchDesc','merchOffer','merchPresets','merchStock','merchImgInput'].forEach(id => { document.getElementById(id).value = ''; });
         document.getElementById('merchLowStock').value = '5';
         document.getElementById('merchImgPreview').style.display = 'none';
         document.getElementById('merchImgInfo').innerText = '';
+        document.getElementById('merchRecropBtn').style.display = 'none';
         document.getElementById('merchCancelBtn').style.display = 'none';
         document.getElementById('merchFormTitle').innerText = 'Add Merch Item';
         renderMerchAdminList();
+        alert('Merch saved to Cloudflare!');
     });
 
     document.getElementById('merchCancelBtn').addEventListener('click', () => {
-        merchEditingId = null; merchBase64Image = '';
+        merchEditingId = null; merchBase64Image = ''; merchRawDataUrl = '';
         ['merchName','merchPrice','merchDesc','merchOffer','merchPresets','merchStock','merchImgInput'].forEach(id => { document.getElementById(id).value = ''; });
         document.getElementById('merchImgPreview').style.display = 'none';
+        document.getElementById('merchImgInfo').innerText = '';
+        document.getElementById('merchRecropBtn').style.display = 'none';
         document.getElementById('merchCancelBtn').style.display = 'none';
         document.getElementById('merchFormTitle').innerText = 'Add Merch Item';
     });
@@ -1279,6 +1422,7 @@ function mountMerchAndStockFields() {
             if (!m) return;
             merchEditingId = id;
             merchBase64Image = m.image || '';
+            merchRawDataUrl = m.image || '';
             document.getElementById('merchFormTitle').innerText = 'Edit Merch Item';
             document.getElementById('merchName').value = m.name || '';
             document.getElementById('merchPrice').value = m.price || '';
@@ -1290,6 +1434,7 @@ function mountMerchAndStockFields() {
             if (m.image) {
                 const prev = document.getElementById('merchImgPreview');
                 prev.src = sanitizeImageUrl(m.image); prev.style.display = 'block';
+                document.getElementById('merchRecropBtn').style.display = 'inline-block';
             }
             document.getElementById('merchCancelBtn').style.display = 'block';
         } else if (del) {
