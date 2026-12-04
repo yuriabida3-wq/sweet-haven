@@ -24,18 +24,41 @@
 
     <div id="publicSite">
         <header class="hero">
-            <div class="hero-content">
-                <img src="logo3.webp" onerror="this.onerror=null;this.src='logo3.png'" alt="Sweet Haven Logo" width="180" height="180" fetchpriority="high" decoding="async" class="main-logo">
-                <h1 class="hero-title">Sweet Moments, <br>Made Fresh.</h1>
-                <p class="hero-subtitle">Bungoma's Premium Cotton Candy Experience</p>
-                <div id="heroPriceBadge" class="hero-price-badge">Mini Cup — KSh 100 | Maxi Cup — KSh 159</div>
-                <div class="hero-buttons">
-                    <button onclick="openOrderModal('Custom Order', 0, [])" class="btn btn-primary">🛒 Order Now</button>
-                    <a href="#location" class="btn btn-outline">📍 Find Us</a>
+            <div class="hero-shell">
+                <div class="hero-content">
+                    <div class="hero-brand-row">
+                        <img src="logo3.webp" onerror="this.onerror=null;this.src='logo3.png'" alt="Sweet Haven Logo" width="180" height="180" fetchpriority="high" decoding="async" class="main-logo">
+                        <span class="hero-desktop-kicker">Handcrafted in Bungoma &bull; Countrywide</span>
+                    </div>
+                    <h1 class="hero-title">Sweet Moments, <br>Made Fresh.</h1>
+                    <p class="hero-subtitle">Bungoma's Premium Cotton Candy Experience</p>
+                    <div id="heroPriceBadge" class="hero-price-badge">Mini Cup — KSh 100 | Maxi Cup — KSh 159</div>
+                    <div class="hero-buttons">
+                        <button onclick="openOrderModal('Custom Order', 0, [])" class="btn btn-primary">🛒 Order Now</button>
+                        <a href="#location" class="btn btn-outline">📍 Find Us</a>
+                        <a href="booking.html" class="btn btn-outline hero-book-shortcut">Book Live Station &rarr;</a>
+                    </div>
+                    <div class="hero-trust-row">
+                        <span class="hero-trust-pill">Spun Fresh Daily</span>
+                        <span class="hero-trust-pill">Instant M-Pesa</span>
+                        <span class="hero-trust-pill">Events &amp; Vendor Hire</span>
+                    </div>
                 </div>
-                <div class="hero-shortcut-wrap"><a href="booking.html" class="btn btn-outline hero-book-shortcut">Book Live Station &rarr;</a></div>
-                
-                
+                <aside class="hero-desktop-panel" aria-label="Sweet Haven Live Station Preview">
+                    <div class="hero-panel-frame">
+                        <img src="poster.webp?v=20261204b" alt="Sweet Haven Live Cotton Candy Station" width="520" height="520" decoding="async">
+                    </div>
+                    <div class="hero-panel-caption">
+                        <div class="hero-panel-title">Live Cotton Candy Station &amp; Event Vendor</div>
+                        <div class="hero-panel-flavors">
+                            <span>Strawberry</span><span>Bubblegum</span><span>Blueberry</span><span>Vanilla</span><span>Mango</span>
+                        </div>
+                        <div class="hero-panel-actions">
+                            <a href="booking.html" class="hero-panel-link">Book Event Package &rarr;</a>
+                            <button type="button" onclick="openInquiryModal('Hire Sweet Haven as Event Vendor')" class="hero-panel-vendor-btn">Hire as Vendor</button>
+                        </div>
+                    </div>
+                </aside>
             </div>
         </header>
 
@@ -48,10 +71,19 @@
         </section>
 
         <section id="inbox" class="section">
-            <div class="combo-banner">
-                <h2>Questions &amp; Custom Inquiries 💌</h2>
-                <p>Countrywide delivery quotes, bulk party orders, special flavors, or anything else — send a message straight to our owner inbox.</p>
-                <button type="button" onclick="openInquiryModal()" class="btn btn-dark">Send Us a Message</button>
+            <div class="combo-banner combo-banner-split">
+                <div class="combo-copy">
+                    <span class="combo-kicker">Event Vendor Booking &amp; Direct Inbox</span>
+                    <h2>Hire Sweet Haven as Your Event Vendor or Ask Anything 💌</h2>
+                    <p>Planning a school fun day, wedding, birthday, festival, corporate family day, or market pop-up? Hire Sweet Haven as an on-site cotton candy vendor, or message us for countrywide delivery &amp; bulk party orders.</p>
+                    <div class="combo-tags">
+                        <span>School Fun Days</span><span>Pop-Up Markets</span><span>Weddings &amp; Parties</span><span>Corporate Events</span><span>Bulk Orders</span>
+                    </div>
+                </div>
+                <div class="combo-actions">
+                    <button type="button" onclick="openInquiryModal('Hire Sweet Haven as Event Vendor')" class="btn btn-primary combo-cta-main">Hire Us as Event Vendor</button>
+                    <button type="button" onclick="openInquiryModal('Delivery & Location Quote')" class="btn btn-dark combo-cta-sub">Delivery / Custom Inquiry</button>
+                </div>
             </div>
         </section>
 
@@ -90,24 +122,27 @@
             </div>
         </section>
 
-        <section class="section">
-            <div class="location-box book-tile">
-                <h3>Live Cotton Candy Station</h3>
-                <p>Live Cotton Candy Station · Events &amp; Celebrations</p>
-                <p>Packages from KSh 4,000 · Book 5 days ahead</p>
-                <a href="booking.html" class="btn btn-primary">Book With Us &rarr;</a>
-            </div>
-        </section>
+        <section class="section sh-dual-section">
+            <div class="sh-dual-showcase">
+                <div class="location-box book-tile">
+                    <h3>Live Cotton Candy Station</h3>
+                    <p>Live Cotton Candy Station &middot; Events &amp; Celebrations</p>
+                    <p>Packages from KSh 4,000 &middot; Book 5 days ahead</p>
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px;">
+                        <a href="booking.html" class="btn btn-primary">Book With Us &rarr;</a>
+                        <button type="button" onclick="openInquiryModal('Hire Sweet Haven as Event Vendor')" class="btn btn-outline" style="color:var(--deep-pink);border-color:var(--deep-pink);">Hire as Vendor</button>
+                    </div>
+                </div>
 
-        <section id="location" class="section" style="padding-top: 0;">
-            <div class="location-box">
-                <h3>Visit Sweet Haven</h3>
-                <p>📍 Bungoma Town, Kenya</p>
-                <p>🕗 Opening Hours: 8:00 AM – 5:00 PM</p>
-                <a href="https://maps.google.com/?q=Bungoma+Town,+Kenya" target="_blank" rel="noopener noreferrer" class="btn btn-primary">📍 Get Directions</a>
-                <div class="social-links">
-                    <a href="https://www.instagram.com/sweethavenbg" target="_blank" rel="noopener noreferrer" class="social-btn">📸 Instagram</a>
-                    <a href="https://www.tiktok.com/@sweet.havenke" target="_blank" rel="noopener noreferrer" class="social-btn">🎵 TikTok</a>
+                <div id="location" class="location-box">
+                    <h3>Visit Sweet Haven</h3>
+                    <p>📍 Bungoma Town, Kenya</p>
+                    <p>🕗 Opening Hours: 8:00 AM – 5:00 PM</p>
+                    <a href="https://maps.google.com/?q=Bungoma+Town,+Kenya" target="_blank" rel="noopener noreferrer" class="btn btn-primary">📍 Get Directions</a>
+                    <div class="social-links">
+                        <a href="https://www.instagram.com/sweethavenbg" target="_blank" rel="noopener noreferrer" class="social-btn">📸 Instagram</a>
+                        <a href="https://www.tiktok.com/@sweet.havenke" target="_blank" rel="noopener noreferrer" class="social-btn">🎵 TikTok</a>
+                    </div>
                 </div>
             </div>
         </section>
@@ -172,13 +207,20 @@
                 <div class="form-group"><label for="inqLocation">Location or Email (Optional):</label><input type="text" id="inqLocation" class="form-input" placeholder="e.g., Kanduyi, Bungoma or email"></div>
                 <div class="form-group">
                     <label for="inqTopic">What is this about?</label>
-                    <select id="inqTopic" class="form-input">
+                    <select id="inqTopic" class="form-input" onchange="toggleVendorInquiryExtras()">
+                        <option value="Hire Sweet Haven as Event Vendor">Hire Sweet Haven as Event Vendor (School / Fair / Pop-Up / Corporate)</option>
+                        <option value="Event Live Station">Book Live Cotton Candy Station</option>
                         <option value="Delivery & Location Quote">Delivery &amp; Location Quote</option>
                         <option value="Bulk / Party Order">Bulk / Party Order</option>
-                        <option value="Event Live Station">Event Live Station</option>
                         <option value="Merch Inquiry">Merch Inquiry</option>
                         <option value="General Question">General Question</option>
                     </select>
+                </div>
+                <div id="inqVendorExtras" class="vendor-extras-box" style="display:none;">
+                    <div class="admin-grid-2">
+                        <div class="form-group" style="margin-bottom:6px;"><label for="inqEventDate" style="font-size:0.8rem;">Event Date (Optional):</label><input type="date" id="inqEventDate" class="form-input"></div>
+                        <div class="form-group" style="margin-bottom:6px;"><label for="inqCrowd" style="font-size:0.8rem;">Expected Crowd / Event Type:</label><input type="text" id="inqCrowd" class="form-input" placeholder="e.g. School Fair ~200 kids"></div>
+                    </div>
                 </div>
                 <div class="form-group"><label for="inqMessage">Your Message / Details:</label><textarea id="inqMessage" rows="4" class="form-input" placeholder="Tell us your question, preferred flavors, quantity, town, or event date..." required></textarea></div>
                 <button type="button" id="inqSubmitBtn" onclick="submitInquiry()" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Send Message to Inbox 💌</button>

@@ -805,16 +805,33 @@ async function loadSettingsFromCloud() {
     return getCachedSettings();
 }
 
-function openInquiryModal() {
+function toggleVendorInquiryExtras() {
+    const topicEl = document.getElementById('inqTopic');
+    const extras = document.getElementById('inqVendorExtras');
+    const msgEl = document.getElementById('inqMessage');
+    if (!topicEl || !extras) return;
+    const isVendor = topicEl.value === 'Hire Sweet Haven as Event Vendor' || topicEl.value === 'Event Live Station';
+    extras.style.display = isVendor ? 'block' : 'none';
+    if (msgEl) {
+        msgEl.placeholder = isVendor
+            ? 'Tell us about your event venue, hours needed, vendor booth terms, or preferred packages...'
+            : 'Tell us your question, preferred flavors, quantity, town, or event date...';
+    }
+}
+
+function openInquiryModal(presetTopic) {
     const m = document.getElementById('inquiryModal');
     const formWrap = document.getElementById('inquiryFormWrap');
     const okWrap = document.getElementById('inquirySuccessWrap');
     if (formWrap) formWrap.style.display = 'block';
     if (okWrap) okWrap.style.display = 'none';
-    ['inqName', 'inqPhone', 'inqLocation', 'inqMessage'].forEach((id) => {
+    ['inqName', 'inqPhone', 'inqLocation', 'inqMessage', 'inqEventDate', 'inqCrowd'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.value = '';
     });
+    const topicEl = document.getElementById('inqTopic');
+    if (topicEl && presetTopic) topicEl.value = presetTopic;
+    toggleVendorInquiryExtras();
     if (m) m.style.display = 'flex';
 }
 
@@ -828,7 +845,13 @@ async function submitInquiry() {
     const phone = (document.getElementById('inqPhone') && document.getElementById('inqPhone').value || '').trim();
     const location = (document.getElementById('inqLocation') && document.getElementById('inqLocation').value || '').trim();
     const topic = (document.getElementById('inqTopic') && document.getElementById('inqTopic').value || 'General Question').trim();
-    const message = (document.getElementById('inqMessage') && document.getElementById('inqMessage').value || '').trim();
+    const evDate = (document.getElementById('inqEventDate') && document.getElementById('inqEventDate').value || '').trim();
+    const evCrowd = (document.getElementById('inqCrowd') && document.getElementById('inqCrowd').value || '').trim();
+    const rawMsg = (document.getElementById('inqMessage') && document.getElementById('inqMessage').value || '').trim();
+    const extraParts = [];
+    if (evDate) extraParts.push('Event Date: ' + evDate);
+    if (evCrowd) extraParts.push('Crowd/Event: ' + evCrowd);
+    const message = extraParts.length ? ('[' + extraParts.join(' | ') + '] ' + rawMsg) : rawMsg;
 
     if (!name) { alert('Please enter your name.'); return; }
     if (phone.replace(/\D/g, '').length < 9) { alert('Please enter a valid Kenyan phone number.'); return; }
