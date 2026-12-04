@@ -764,3 +764,12 @@ async function submitInquiry() {
         if (btn) { btn.disabled = false; btn.textContent = 'Send Message to Inbox 💌'; }
     }
 }
+
+function toggleShDrawer(open) {
+    const d = document.getElementById('shDrawer');
+    const b = document.getElementById('shDrawerBackdrop');
+    if (!d || !b) return;
+    const isOpen = typeof open === 'boolean' ? open : !d.classList.contains('open');
+    d.classList.toggle('open', isOpen);
+    b.classList.toggle('open', isOpen);
+}

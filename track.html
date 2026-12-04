@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261204">
     <style>
         .track-hero {
             background: linear-gradient(135deg, #ff80ab 0%, #d81b60 100%);
@@ -106,7 +106,7 @@ html, body { max-width: 100%; overflow-x: clip; }
         <p>Sweet Haven · Bungoma Town, Kenya · WhatsApp: 0740503058</p>
     </footer>
 
-<script src="receipt.js"></script>
+<script src="receipt.js?v=20261204"></script>
 <script>
 function escapeHtml(s) {
     return String(s == null ? '' : s)
@@ -215,5 +215,37 @@ async function lookupOrder() {
     resEl.style.display = 'block';
 }
 </script>
+
+    <button type="button" id="shHamburgerBtn" class="sh-hamburger-float" onclick="toggleShDrawer(true)" aria-label="Open menu" title="Menu">
+        <span></span><span></span><span></span>
+    </button>
+    <div id="shDrawerBackdrop" class="sh-drawer-backdrop" onclick="toggleShDrawer(false)"></div>
+    <aside id="shDrawer" class="sh-drawer" aria-label="Sweet Haven Navigation">
+        <div class="sh-drawer-head">
+            <div>
+                <div class="sh-drawer-brand">Sweet Haven</div>
+                <div class="sh-drawer-sub">Order &amp; Booking Tracker</div>
+            </div>
+            <button type="button" class="sh-drawer-close" onclick="toggleShDrawer(false)" aria-label="Close">&times;</button>
+        </div>
+        <nav class="sh-drawer-list">
+            <a href="index.html">Home &amp; Cotton Candy Menu</a>
+            <a href="index.html#merch">Sweet Haven Merch</a>
+            <a href="booking.html">Book Live Station</a>
+            <a href="index.html#inbox">Send an Inquiry / Inbox</a>
+            <a href="index.html#location">Visit Us &amp; Socials</a>
+        </nav>
+    </aside>
+    <script>
+    function toggleShDrawer(open) {
+        var d = document.getElementById('shDrawer');
+        var b = document.getElementById('shDrawerBackdrop');
+        if (!d || !b) return;
+        var isOpen = typeof open === 'boolean' ? open : !d.classList.contains('open');
+        d.classList.toggle('open', isOpen);
+        b.classList.toggle('open', isOpen);
+    }
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') toggleShDrawer(false); });
+    </script>
 </body>
 </html>

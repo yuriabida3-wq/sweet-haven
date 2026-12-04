@@ -9,8 +9,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
-    <link rel="preload" as="style" href="style.css">
-    <link rel="stylesheet" href="style.css">
+    <link rel="preload" as="style" href="style.css?v=20261204">
+    <link rel="stylesheet" href="style.css?v=20261204">
     <link rel="preload" as="image" href="logo3.webp">
 </head>
 <body>
@@ -226,7 +226,43 @@
         </div>
     </div>
 
-    <script src="receipt.js" defer></script>
-  <script src="script.js" defer></script>
+    <script src="receipt.js?v=20261204" defer></script>
+  <script src="script.js?v=20261204" defer></script>
+
+    <div id="shDrawerBackdrop" class="sh-drawer-backdrop" onclick="toggleShDrawer(false)"></div>
+    <aside id="shDrawer" class="sh-drawer" aria-label="Sweet Haven Navigation">
+        <div class="sh-drawer-head">
+            <div>
+                <div class="sh-drawer-brand">Sweet Haven 🍭</div>
+                <div class="sh-drawer-sub">Bungoma's Sweetest Experience</div>
+            </div>
+            <button type="button" class="sh-drawer-close" onclick="toggleShDrawer(false)" aria-label="Close menu">&times;</button>
+        </div>
+        <nav class="sh-drawer-list">
+            <a href="#products" onclick="toggleShDrawer(false)">Cotton Candy Menu</a>
+            <a href="#merch" onclick="toggleShDrawer(false)">Sweet Haven Merch</a>
+            <a href="booking.html">Book Live Cotton Candy Station</a>
+            <a href="#hall-of-fame" onclick="toggleShDrawer(false); if(window.unlockHallOfFame) unlockHallOfFame();">Hall of Fame</a>
+            <a href="#inbox" onclick="toggleShDrawer(false); if(window.openInquiryModal) openInquiryModal();">Send an Inquiry / Inbox</a>
+            <a href="track.html">Track My Order</a>
+            <a href="#why-us" onclick="toggleShDrawer(false)">Why Choose Us</a>
+            <a href="#location" onclick="toggleShDrawer(false)">Visit Us &amp; Socials</a>
+        </nav>
+        <div class="sh-drawer-foot">
+            <a href="#products" onclick="toggleShDrawer(false)" class="btn btn-primary" style="width:100%;">Order Now 🛒</a>
+        </div>
+    </aside>
+    <script>
+    function toggleShDrawer(open) {
+        var d = document.getElementById('shDrawer');
+        var b = document.getElementById('shDrawerBackdrop');
+        if (!d || !b) return;
+        var isOpen = typeof open === 'boolean' ? open : !d.classList.contains('open');
+        d.classList.toggle('open', isOpen);
+        b.classList.toggle('open', isOpen);
+    }
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') toggleShDrawer(false); });
+    </script>
+
 </body>
 </html>

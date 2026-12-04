@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261204">
     <style>
         :root {
             --plum: #6a1b9a;
@@ -470,6 +470,8 @@ html, body { max-width: 100%; overflow-x: clip; }
   .bk-form-wrap, .quote-card { padding: 18px 14px !important; }
   .packages-grid { grid-template-columns: 1fr; }
 }
+
+.bk-poster-frame img { width: 100%; height: auto; max-height: 460px; object-fit: contain; border-radius: 18px; display: block; margin: 0 auto; }
 </style>
 </head>
 <body>
@@ -498,7 +500,7 @@ html, body { max-width: 100%; overflow-x: clip; }
                     </div>
                 </div>
                 <div class="bk-poster-frame" onclick="openPosterModal()" title="Tap to view full poster">
-                    <img src="poster.webp" onerror="this.onerror=null;this.src='logo3.webp';" alt="Sweet Haven Live Cotton Candy Station Packages" fetchpriority="high" decoding="async">
+                    <img src="poster.webp?v=20261204" onerror="this.onerror=null;this.src='logo3.webp';" alt="Sweet Haven Live Cotton Candy Station Packages" fetchpriority="high" decoding="async">
                     <div class="bk-poster-caption">Tap image to enlarge</div>
                 </div>
             </div>
@@ -744,7 +746,7 @@ html, body { max-width: 100%; overflow-x: clip; }
 
     <!-- POSTER LIGHTBOX -->
     <div id="posterLightbox" class="poster-lightbox" onclick="closePosterModal()">
-        <img src="poster.webp" onerror="this.onerror=null;this.src='logo3.webp';" alt="Sweet Haven Celebrations Card">
+        <img src="poster.webp?v=20261204" onerror="this.onerror=null;this.src='logo3.webp';" alt="Sweet Haven Celebrations Card">
     </div>
 
     <!-- THANK YOU MODAL -->
@@ -794,7 +796,41 @@ html, body { max-width: 100%; overflow-x: clip; }
         </div>
     </div>
 
-    <script src="receipt.js"></script>
-  <script src="booking.js"></script>
+    <script src="receipt.js?v=20261204"></script>
+  <script src="booking.js?v=20261204"></script>
+
+    <button type="button" id="shHamburgerBtn" class="sh-hamburger-float" onclick="toggleShDrawer(true)" aria-label="Open menu" title="Menu">
+        <span></span><span></span><span></span>
+    </button>
+    <div id="shDrawerBackdrop" class="sh-drawer-backdrop" onclick="toggleShDrawer(false)"></div>
+    <aside id="shDrawer" class="sh-drawer" aria-label="Sweet Haven Navigation">
+        <div class="sh-drawer-head">
+            <div>
+                <div class="sh-drawer-brand">Sweet Haven</div>
+                <div class="sh-drawer-sub">Live Cotton Candy Station</div>
+            </div>
+            <button type="button" class="sh-drawer-close" onclick="toggleShDrawer(false)" aria-label="Close">&times;</button>
+        </div>
+        <nav class="sh-drawer-list">
+            <a href="index.html">Home &amp; Cotton Candy Menu</a>
+            <a href="index.html#merch">Sweet Haven Merch</a>
+            <a href="#packages" onclick="toggleShDrawer(false)">Event Packages</a>
+            <a href="#book-form" onclick="toggleShDrawer(false)">Book Live Station</a>
+            <a href="index.html#inbox">Send an Inquiry / Inbox</a>
+            <a href="track.html">Track My Booking</a>
+            <a href="index.html#location">Visit Us &amp; Socials</a>
+        </nav>
+    </aside>
+    <script>
+    function toggleShDrawer(open) {
+        var d = document.getElementById('shDrawer');
+        var b = document.getElementById('shDrawerBackdrop');
+        if (!d || !b) return;
+        var isOpen = typeof open === 'boolean' ? open : !d.classList.contains('open');
+        d.classList.toggle('open', isOpen);
+        b.classList.toggle('open', isOpen);
+    }
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') toggleShDrawer(false); });
+    </script>
 </body>
 </html>
