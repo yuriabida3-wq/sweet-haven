@@ -7,8 +7,12 @@
     <title>Sweet Haven | Book With Us</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261204">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet"></noscript>
+    <link rel="preload" as="style" href="style.css?v=20261204c">
+    <link rel="preload" as="image" href="poster.webp?v=20261204b">
+    <link rel="preload" as="fetch" href="/api/settings" crossorigin>
+    <link rel="stylesheet" href="style.css?v=20261204c">
     <style>
         :root {
             --plum: #6a1b9a;
@@ -492,16 +496,16 @@ html, body { max-width: 100%; overflow-x: clip; }
         <header class="bk-hero">
             <div class="bk-hero-inner">
                 <div>
-                    <div class="bk-kicker">Live Cotton Candy Station</div>
-                    <h1 class="bk-hero-title">Make Your Celebration Sweeter!</h1>
-                    <p class="bk-hero-sub">Sweet moments. Fluffy clouds. Unforgettable celebrations. Bring our live cotton candy stand, attendant, and custom treats straight to your event.</p>
+                    <div class="bk-kicker" id="bkKicker">Live Cotton Candy Station</div>
+                    <h1 class="bk-hero-title" id="bkHeroTitle">Make Your Celebration Sweeter!</h1>
+                    <p class="bk-hero-sub" id="bkHeroSub">Sweet moments. Fluffy clouds. Unforgettable celebrations. Bring our live cotton candy stand, attendant, and custom treats straight to your event.</p>
                     <div class="hero-buttons" style="justify-content:flex-start;">
                         <a href="#packages" class="btn btn-primary" style="background:#fff;color:#d81b60;">View Packages</a>
                         <a href="#book-form" class="btn btn-outline">Reserve Your Date</a>
                     </div>
                 </div>
                 <div class="bk-poster-frame">
-                    <img src="poster.webp?v=20261204b" onerror="this.onerror=null;this.src='logo3.webp';" alt="Sweet Haven Live Cotton Candy Station" fetchpriority="high" decoding="async">
+                    <img src="poster.webp?v=20261204c" onerror="this.onerror=null;this.src='logo3.webp';" alt="Sweet Haven Live Cotton Candy Station" fetchpriority="high" decoding="async">
                 </div>
             </div>
         </header>
@@ -510,6 +514,7 @@ html, body { max-width: 100%; overflow-x: clip; }
             <h2 class="section-title">Live Station Packages</h2>
             <p class="section-subtitle">Select any tile below to calculate your total and 50% deposit.</p>
 
+            <div id="bkDealsBannerWrap" style="margin-bottom:18px;"></div>
             <div class="bk-packages-grid" id="packagesGrid">
                 <div class="pkg-tile" data-pkg="mini" onclick="selectPackage('mini')">
                     <div>
@@ -658,8 +663,8 @@ html, body { max-width: 100%; overflow-x: clip; }
                     <div class="form-group">
                         <label>Event Location</label>
                         <div class="radio-group">
-                            <label class="radio-label"><input type="radio" name="bkZone" value="Bungoma Town (Free transport)" checked onchange="recalcBooking()"> Bungoma Town (Free transport)</label>
-                            <label class="radio-label"><input type="radio" name="bkZone" value="Outside Bungoma Town (Transport fee applies)" onchange="recalcBooking()"> Outside Bungoma Town</label>
+                            <label class="radio-label"><input type="radio" id="bkZoneFreeRadio" name="bkZone" value="Bungoma Town (Free transport)" checked onchange="recalcBooking()"> <span id="bkZoneFreeText">Bungoma Town (Free transport)</span></label>
+                            <label class="radio-label"><input type="radio" id="bkZoneOutRadio" name="bkZone" value="Outside Bungoma Town (Transport fee applies)" onchange="recalcBooking()"> <span id="bkZoneOutText">Outside Bungoma Town (Transport fee applies)</span></label>
                         </div>
                     </div>
 
@@ -686,10 +691,23 @@ html, body { max-width: 100%; overflow-x: clip; }
                                 <span class="quote-amt" id="sumBase">KSh 6,000</span>
                             </div>
                             <div class="quote-row muted" id="rowExtra">
-                                <span>Extra Guests (<span id="sumExtraCount">0</span> x KSh 200)</span>
+                                <span>Extra Guests (<span id="sumExtraCount">0</span> x KSh <span id="sumExtraRate">200</span>)</span>
                                 <span class="quote-amt" id="sumExtra">KSh 0</span>
                             </div>
-                            <div class="quote-row muted" id="rowLabels">
+                            <div class="modal-promo-box" id="bkPromoBox" style="margin:8px 0 10px;">
+                    <label for="bkPromoInput" style="display:block;font-size:0.78rem;font-weight:700;color:#ad1457;margin-bottom:4px;">Event Promo Code (Optional)</label>
+                    <div class="modal-promo-row">
+                        <input type="text" id="bkPromoInput" class="form-input" placeholder="Enter event promo code" style="margin:0;">
+                        <button type="button" id="bkPromoApplyBtn" onclick="recalcBooking()" class="modal-promo-btn">Apply</button>
+                    </div>
+                    <div id="bkPromoFeedback" style="font-size:0.78rem;margin-top:5px;"></div>
+                    <div id="bkNudgeBox" class="modal-nudge-pill" style="display:none;"></div>
+                </div>
+                <div class="quote-row muted" id="rowBkDiscount" style="display:none;color:#15803d;font-weight:700;">
+                    <span id="sumDiscountLabel">Discount</span>
+                    <span class="quote-amt" id="sumDiscountAmt">-KSh 0</span>
+                </div>
+                <div class="quote-row muted" id="rowLabels">
                                 <span>Themed Cup Labels</span>
                                 <span class="quote-amt" id="sumLabels">KSh 0</span>
                             </div>
@@ -707,7 +725,7 @@ html, body { max-width: 100%; overflow-x: clip; }
                                 <span class="pay-box-hint">Secures your event date</span>
                             </div>
                             <div class="pay-box balance">
-                                <span class="pay-box-label">Balance on Event Day</span>
+                                <span class="pay-box-label"><span id="sumBalancePctLabel">50</span>% Balance on Event Day</span>
                                 <div class="pay-box-value" id="sumBalance">KSh 3,000</div>
                                 <span class="pay-box-hint">Paid on celebration day</span>
                             </div>
@@ -748,7 +766,7 @@ html, body { max-width: 100%; overflow-x: clip; }
         <div class="thank-you-card">
             <h2 class="thank-you-title">Booking Ready</h2>
             <p class="thank-you-msg">Your booking & deposit receipt are ready below.</p>
-            <p class="thank-you-sub">A 50% deposit secures your date; balance is due on event day.</p>
+            <p class="thank-you-sub">A <span id="tyDepositPct">50</span>% deposit secures your date; balance is due on event day.</p>
             <div class="thank-you-summary" id="thankYouSummary"></div>
             <button type="button" onclick="closeThankYou()" class="btn btn-outline" style="width: 100%; margin-top: 10px; border-color: #ddd; color: #888;">Close</button>
         </div>
@@ -790,8 +808,9 @@ html, body { max-width: 100%; overflow-x: clip; }
         </div>
     </div>
 
-    <script src="receipt.js?v=20261204"></script>
-  <script src="booking.js?v=20261204"></script>
+    <script src="promo-engine.js?v=20261204c" defer></script>
+  <script src="receipt.js?v=20261204c" defer></script>
+  <script src="booking.js?v=20261204c" defer></script>
 
     
     <button type="button" id="shHamburgerBtn" class="sh-hamburger-float" onclick="toggleShDrawer(true)" aria-label="Open menu" title="Menu">

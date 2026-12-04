@@ -54,8 +54,9 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: true, alreadyPaid: true, status: record.status, mpesaReceipt: record.mpesaReceipt || '' });
   }
 
+  const depRate = (Number(record.depositPercent) > 0 && Number(record.depositPercent) <= 100) ? (Number(record.depositPercent) / 100) : 0.5;
   const amount = record.kind === 'booking'
-    ? Math.round(Number(record.deposit) || Math.round((Number(record.total) || 0) * 0.5))
+    ? Math.round(Number(record.deposit) > 0 ? Number(record.deposit) : Math.round((Number(record.total) || 0) * depRate))
     : Math.round(Number(record.total) || 0);
 
   if (amount <= 0) {

@@ -1525,3 +1525,208 @@ html, body { max-width: 100%; overflow-x: clip; }
   border-top: 1.5px solid #ffe4ec;
   background: #fff;
 }
+
+/* === SWEET HAVEN SALES ENGINE & BOOKING EDITOR === */
+.sh-deals-showcase {
+  max-width: 1120px;
+  margin: 18px auto 0;
+  padding: 14px 18px;
+  background: linear-gradient(135deg, #fff5f8 0%, #ffffff 55%, #f0f9ff 100%);
+  border: 2px solid #ffc1e3;
+  border-radius: 22px;
+  box-shadow: 0 12px 30px rgba(216, 27, 96, 0.1);
+}
+.sh-deals-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sh-deals-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.15rem;
+  color: #ad1457;
+}
+.sh-deals-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sh-deal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1.5px solid #f48fb1;
+  color: #880e4f;
+  padding: 8px 13px;
+  border-radius: 14px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(216, 27, 96, 0.08);
+}
+.sh-deal-tag {
+  background: linear-gradient(135deg, #ff4081, #d81b60);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.sh-deal-code-btn {
+  background: #fce4ec;
+  border: 1px dashed #d81b60;
+  color: #ad1457;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.78rem;
+}
+.sh-deal-code-btn:hover { background: #d81b60; color: #fff; }
+.product-card .badge.promo-badge {
+  background: linear-gradient(135deg, #ff4081 0%, #8e24aa 100%);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(142, 36, 170, 0.25);
+}
+.price-strike {
+  font-size: 0.85rem;
+  color: #9ca3af;
+  text-decoration: line-through;
+  margin-right: 6px;
+  font-weight: 500;
+}
+.price-promo {
+  color: #d81b60;
+  font-weight: 800;
+}
+.sh-promo-hint {
+  display: inline-block;
+  margin-top: 4px;
+  background: #fff0f6;
+  border: 1px solid #f8bbd0;
+  color: #ad1457;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 9px;
+}
+.modal-promo-box {
+  background: #fff6fa;
+  border: 1.5px solid #ffd6e5;
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin: 10px 0;
+}
+.modal-promo-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.modal-promo-row input { text-transform: uppercase; font-weight: 600; }
+.modal-promo-btn {
+  background: #d81b60;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.modal-nudge-pill {
+  margin-top: 8px;
+  background: #fdf2f8;
+  border: 1px dashed #ec4899;
+  color: #9d174d;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.modal-savings-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  color: #15803d;
+  font-weight: 700;
+  margin-top: 6px;
+}
+.bk-promo-strip {
+  margin: 0 auto 18px;
+  max-width: 1080px;
+  background: linear-gradient(135deg, #fff5f8, #ffffff, #f3e8ff);
+  border: 2px solid #f48fb1;
+  border-radius: 18px;
+  padding: 12px 16px;
+  color: #880e4f;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 10px 24px rgba(216, 27, 96, 0.12);
+}
+.pkg-offer-pill {
+  display: inline-block;
+  margin-top: 6px;
+  background: #fce4ec;
+  color: #ad1457;
+  border: 1px solid #f48fb1;
+  border-radius: 9px;
+  padding: 2px 8px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+/* Admin Promos & Booking Editor */
+.admin-section-card {
+  background: #fff;
+  border: 2px solid #ffd6e5;
+  border-radius: 20px;
+  padding: 18px;
+  margin-bottom: 18px;
+  box-shadow: 0 8px 22px rgba(216, 27, 96, 0.06);
+  min-width: 0;
+}
+.admin-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.admin-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.admin-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+.admin-preset-chip {
+  background: #fff0f6;
+  border: 1.5px solid #f48fb1;
+  color: #ad1457;
+  border-radius: 11px;
+  padding: 7px 11px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-preset-chip:hover { background: #d81b60; color: #fff; }
+.admin-item-box {
+  background: #fff9fb;
+  border: 1.5px solid #ffe4ec;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+@media (max-width: 720px) {
+  .admin-grid-2, .admin-grid-3 { grid-template-columns: 1fr; }
+}

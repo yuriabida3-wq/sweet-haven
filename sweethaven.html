@@ -6,8 +6,13 @@
     <meta name="robots" content="noindex, nofollow">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self';">
     <title>Sweet Haven | Owner Portal</title>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261204">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet"></noscript>
+    <link rel="preload" as="style" href="style.css?v=20261204c">
+    <script src="promo-engine.js?v=20261204c" defer></script>
+    <link rel="stylesheet" href="style.css?v=20261204c">
 </head>
 <body>
     <button type="button" id="adminHamburgerBtn" class="sh-hamburger-float" onclick="toggleAdminDrawer(true)" aria-label="Open Admin Menu" title="Controls">
@@ -129,7 +134,7 @@
   </div>
 </div>
 
-<script src="receipt.js?v=20261204"></script>
+<script src="receipt.js?v=20261204c"></script>
 <script>
 let lastCloudAuthError = '';
 const OWNER_VAULT = {"iter":310000,"salt":"2VN/s+7gal00uqePUPG0hg==","iv":"SH5xa7bSxHjGyOPS","ct":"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"};
@@ -258,13 +263,14 @@ function showTab(tabId) {
     document.querySelectorAll('.tab-content').forEach(function(t) { t.style.display = 'none'; });
     document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
     document.getElementById(tabId).style.display = 'block';
-    const map = { ordersTab: 'btnOrders', bookingsTab: 'btnBookings', productsTab: 'btnProducts', merchTab: 'btnMerch', hofTab: 'btnHof', inboxTab: 'btnInbox' };
+    const map = { ordersTab: 'btnOrders', bookingsTab: 'btnBookings', productsTab: 'btnProducts', merchTab: 'btnMerch', hofTab: 'btnHof', inboxTab: 'btnInbox', promosTab: 'btnPromos' };
     var activeBtn = document.getElementById(map[tabId]);
     if (activeBtn) activeBtn.classList.add('active');
     if (tabId === 'merchTab' && typeof renderMerchAdminList === 'function') renderMerchAdminList();
     if (tabId === 'hofTab' && typeof renderHofManagerList === 'function') renderHofManagerList();
     if (tabId === 'bookingsTab' && typeof renderRichBookingCards === 'function') renderRichBookingCards();
     if (tabId === 'inboxTab' && typeof renderInboxTab === 'function') renderInboxTab();
+    if (tabId === 'promosTab' && typeof renderPromosAndBookingTab === 'function') renderPromosAndBookingTab();
 }
 
 function getProducts() { return JSON.parse(localStorage.getItem('sweetHavenProducts')) || []; }
@@ -1736,6 +1742,384 @@ mountSettingsAndInbox();
 const wipeBtnObserver = new MutationObserver(syncWipeBtnVisibility);
 wipeBtnObserver.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
 syncWipeBtnVisibility();
+
+
+// === SWEET HAVEN PROMOS & BOOKING EDITOR ADMIN ===
+let adminSettingsState = window.SweetHavenPromo
+  ? window.SweetHavenPromo.normalizeSettings({})
+  : { heroPriceBadge: '', bookingConfig: {}, salesConfig: { bannerText: '', freeDeliveryMin: 0, rules: [] } };
+let adminSettingsLoaded = false;
+
+function adminEsc(v) {
+  return String(v === undefined || v === null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+async function fetchAdminCloudSettings(force) {
+  if (adminSettingsLoaded && !force) return adminSettingsState;
+  try {
+    const res = await fetch('/api/settings');
+    if (res.ok) {
+      const d = await res.json();
+      if (d && d.settings && window.SweetHavenPromo) {
+        adminSettingsState = window.SweetHavenPromo.normalizeSettings(d.settings);
+        adminSettingsLoaded = true;
+      }
+    }
+  } catch (_) {}
+  return adminSettingsState;
+}
+
+async function saveCloudSettingsPatch(patch, statusEl, btnEl) {
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Saving...'; }
+  if (statusEl) { statusEl.textContent = ''; }
+  try {
+    const res = await fetch('/api/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch)
+    });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok && d.ok) {
+      if (d.settings && window.SweetHavenPromo) {
+        adminSettingsState = window.SweetHavenPromo.saveCachedSettings(d.settings);
+      }
+      if (statusEl) { statusEl.style.color = '#15803d'; statusEl.textContent = 'Saved & published live!'; }
+      renderDealsPreview();
+    } else {
+      if (statusEl) { statusEl.style.color = '#b91c1c'; statusEl.textContent = d.error || 'Could not save settings.'; }
+    }
+  } catch (_) {
+    if (statusEl) { statusEl.style.color = '#b91c1c'; statusEl.textContent = 'Network error saving settings.'; }
+  } finally {
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = btnEl.getAttribute('data-label') || 'Save Changes'; }
+  }
+}
+
+function addSalesPreset(presetKey) {
+  const sc = adminSettingsState.salesConfig;
+  const presets = {
+    buy5: { name: 'Buy 5+ Treats Deal', active: true, kind: 'bulk_qty', target: 'products', minQty: 5, minSpend: 0, discountType: 'percent', value: 10, code: '', badge: 'BUY 5+ 10% OFF' },
+    buy10: { name: 'Bulk 10+ Super Saver', active: true, kind: 'bulk_qty', target: 'products', minQty: 10, minSpend: 0, discountType: 'percent', value: 15, code: '', badge: 'BULK 15% OFF' },
+    spend2000: { name: 'Spend KSh 2,000+ Deal', active: true, kind: 'min_spend', target: 'all', minQty: 0, minSpend: 2000, discountType: 'fixed', value: 300, code: '', badge: 'SAVE KSH 300' },
+    flash15: { name: 'Weekend Treat Flash Sale', active: true, kind: 'sitewide', target: 'products', minQty: 0, minSpend: 0, discountType: 'percent', value: 15, code: '', badge: '15% FLASH SALE' },
+    merch2: { name: 'Merch Bundle 2+ Deal', active: true, kind: 'bulk_qty', target: 'merch', minQty: 2, minSpend: 0, discountType: 'percent', value: 10, code: '', badge: '2+ MERCH 10% OFF' },
+    vipcode: { name: 'VIP Promo Code', active: true, kind: 'promo_code', target: 'all', minQty: 0, minSpend: 500, discountType: 'percent', value: 10, code: 'SWEET10', badge: 'VIP 10% OFF' },
+    earlybird: { name: 'Early Bird Event Deal', active: true, kind: 'early_bird', target: 'bookings', minQty: 14, minSpend: 0, discountType: 'percent', value: 10, code: '', badge: 'EARLY BIRD 10% OFF' },
+    bigparty: { name: 'Big Event 40+ Guests Deal', active: true, kind: 'guest_tier', target: 'bookings', minQty: 40, minSpend: 0, discountType: 'fixed', value: 1000, code: '', badge: 'BIG EVENT KSH 1,000 OFF' }
+  };
+  const p = presets[presetKey] || { name: 'New Sales Deal', active: true, kind: 'bulk_qty', target: 'products', minQty: 5, minSpend: 0, discountType: 'percent', value: 10, code: '', badge: '10% OFF' };
+  sc.rules.push(Object.assign({ id: 'rule_' + Date.now() + '_' + Math.floor(Math.random() * 99) }, p));
+  renderSalesRulesEditor();
+  renderDealsPreview();
+}
+
+function readSalesFormIntoState() {
+  const sc = adminSettingsState.salesConfig;
+  const ban = document.getElementById('admSalesBannerInput');
+  const fd = document.getElementById('admFreeDeliveryInput');
+  if (ban) sc.bannerText = ban.value.trim();
+  if (fd) sc.freeDeliveryMin = Math.max(0, Math.round(Number(fd.value) || 0));
+
+  const rows = document.querySelectorAll('#admSalesRulesList [data-rule-idx]');
+  const updated = [];
+  rows.forEach(function (row) {
+    const idx = Number(row.getAttribute('data-rule-idx'));
+    const orig = sc.rules[idx] || {};
+    const q = function (sel) { return row.querySelector(sel); };
+    updated.push({
+      id: orig.id || ('rule_' + (idx + 1)),
+      active: Boolean(q('.r-active') && q('.r-active').checked),
+      name: (q('.r-name') ? q('.r-name').value.trim() : '') || 'Sweet Deal',
+      kind: q('.r-kind') ? q('.r-kind').value : 'bulk_qty',
+      target: q('.r-target') ? q('.r-target').value : 'all',
+      minQty: Math.max(0, Math.round(Number(q('.r-minqty') ? q('.r-minqty').value : 0) || 0)),
+      minSpend: Math.max(0, Math.round(Number(q('.r-minspend') ? q('.r-minspend').value : 0) || 0)),
+      discountType: q('.r-dtype') ? q('.r-dtype').value : 'percent',
+      value: Math.max(1, Math.round(Number(q('.r-val') ? q('.r-val').value : 10) || 10)),
+      code: (q('.r-code') ? q('.r-code').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') : ''),
+      badge: q('.r-badge') ? q('.r-badge').value.trim() : ''
+    });
+  });
+  sc.rules = updated;
+}
+
+function renderDealsPreview() {
+  const prev = document.getElementById('admDealsPreview');
+  if (!prev || !window.SweetHavenPromo) return;
+  window.SweetHavenPromo.renderDealsShowcase(prev, adminSettingsState.salesConfig, {
+    target: 'all',
+    extraHighlight: adminSettingsState.bookingConfig.promoHighlight || ''
+  });
+  if (!prev.innerHTML) {
+    prev.style.display = 'block';
+    prev.innerHTML = '<div style="font-size:0.84rem;color:#888;padding:10px;border:1px dashed #ffd6e5;border-radius:12px;">No active deals yet. Tap a quick preset above or add a rule, toggle it active, and save!</div>';
+  }
+}
+
+function renderSalesRulesEditor() {
+  const listEl = document.getElementById('admSalesRulesList');
+  if (!listEl) return;
+  const rules = adminSettingsState.salesConfig.rules || [];
+  if (!rules.length) {
+    listEl.innerHTML = '<p style="color:#888;font-size:0.86rem;margin:8px 0;">No discount rules created yet. Use a 1-click sales scenario above or add your own custom rule.</p>';
+    return;
+  }
+  listEl.innerHTML = rules.map(function (r, idx) {
+    const isCode = r.kind === 'promo_code';
+    const qtyLabel = r.kind === 'guest_tier' ? 'Min Guests' : (r.kind === 'early_bird' ? 'Min Days Ahead' : 'Min Qty');
+    return '<div class="admin-item-box" data-rule-idx="' + idx + '">'
+      + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">'
+      + '<label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#ad1457;cursor:pointer;"><input type="checkbox" class="r-active" ' + (r.active !== false ? 'checked' : '') + '> Active Offer</label>'
+      + '<button type="button" onclick="removeSalesRule(' + idx + ')" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;font-size:0.78rem;">Remove</button>'
+      + '</div>'
+      + '<div class="admin-grid-3">'
+      + '<div><label style="font-size:0.75rem;font-weight:600;">Offer Name</label><input type="text" class="form-input r-name" value="' + adminEsc(r.name) + '"></div>'
+      + '<div><label style="font-size:0.75rem;font-weight:600;">Scenario Type</label><select class="form-input r-kind" onchange="readSalesFormIntoState();renderSalesRulesEditor();renderDealsPreview();">'
+        + '<option value="bulk_qty"' + (r.kind === 'bulk_qty' ? ' selected' : '') + '>Buy X+ Qty Deal</option>'
+        + '<option value="min_spend"' + (r.kind === 'min_spend' ? ' selected' : '') + '>Spend KSh X+ Deal</option>'
+        + '<option value="sitewide"' + (r.kind === 'sitewide' ? ' selected' : '') + '>Flash / Automatic Sale</option>'
+        + '<option value="promo_code"' + (r.kind === 'promo_code' ? ' selected' : '') + '>Promo / Coupon Code</option>'
+        + '<option value="guest_tier"' + (r.kind === 'guest_tier' ? ' selected' : '') + '>Booking Guests X+ Deal</option>'
+        + '<option value="early_bird"' + (r.kind === 'early_bird' ? ' selected' : '') + '>Early Bird Booking Deal</option>'
+      + '</select></div>'
+      + '<div><label style="font-size:0.75rem;font-weight:600;">Applies To</label><select class="form-input r-target">'
+        + '<option value="all"' + (r.target === 'all' ? ' selected' : '') + '>Entire Site (All)</option>'
+        + '<option value="products"' + (r.target === 'products' ? ' selected' : '') + '>Cotton Candy Menu</option>'
+        + '<option value="merch"' + (r.target === 'merch' ? ' selected' : '') + '>Sweet Haven Merch</option>'
+        + '<option value="bookings"' + (r.target === 'bookings' ? ' selected' : '') + '>Event Bookings</option>'
+      + '</select></div>'
+      + '</div>'
+      + '<div class="admin-grid-3" style="margin-top:8px;">'
+      + '<div><label style="font-size:0.75rem;font-weight:600;">' + qtyLabel + '</label><input type="number" min="0" class="form-input r-minqty" value="' + (Number(r.minQty) || 0) + '"></div>'
+      + '<div><label style="font-size:0.75rem;font-weight:600;">Min Spend (KSh)</label><input type="number" min="0" class="form-input r-minspend" value="' + (Number(r.minSpend) || 0) + '"></div>'
+      + '<div><label style="font-size:0.75rem;font-weight:600;">Discount Type</label><select class="form-input r-dtype">'
+        + '<option value="percent"' + (r.discountType !== 'fixed' ? ' selected' : '') + '>Percentage (%)</option>'
+        + '<option value="fixed"' + (r.discountType === 'fixed' ? ' selected' : '') + '>Fixed Cash (KSh)</option>'
+      + '</select></div>'
+      + '</div>'
+      + '<div class="admin-grid-3" style="margin-top:8px;">'
+      + '<div><label style="font-size:0.75rem;font-weight:600;">Discount Value</label><input type="number" min="1" class="form-input r-val" value="' + (Number(r.value) || 10) + '"></div>'
+      + '<div><label style="font-size:0.75rem;font-weight:600;">Tag / Badge Text</label><input type="text" class="form-input r-badge" placeholder="e.g. BUY 5+ 10% OFF" value="' + adminEsc(r.badge) + '"></div>'
+      + '<div style="display:' + (isCode ? 'block' : 'none') + ';"><label style="font-size:0.75rem;font-weight:600;">Promo Code</label><input type="text" class="form-input r-code" placeholder="SWEET10" value="' + adminEsc(r.code) + '"></div>'
+      + '</div></div>';
+  }).join('');
+}
+
+function removeSalesRule(idx) {
+  readSalesFormIntoState();
+  adminSettingsState.salesConfig.rules.splice(idx, 1);
+  renderSalesRulesEditor();
+  renderDealsPreview();
+}
+
+function readBookingFormIntoState() {
+  const bc = adminSettingsState.bookingConfig;
+  const val = function (id) { const el = document.getElementById(id); return el ? el.value : ''; };
+  bc.kicker = val('admBkKicker').trim();
+  bc.heroTitle = val('admBkTitle').trim();
+  bc.heroSubtitle = val('admBkSub').trim();
+  bc.promoHighlight = val('admBkPromo').trim();
+  bc.minDaysAhead = Math.max(0, Math.round(Number(val('admBkMinDays')) || 0));
+  bc.depositPercent = Math.min(100, Math.max(10, Math.round(Number(val('admBkDepositPct')) || 50)));
+  bc.extraGuestPrice = Math.max(0, Math.round(Number(val('admBkExtraPrice')) || 0));
+  bc.labelsAddonPrice = Math.max(0, Math.round(Number(val('admBkLabelsPrice')) || 0));
+  bc.labelsAddonTitle = val('admBkLabelsTitle').trim();
+  bc.transportFreeLabel = val('admBkFreeLabel').trim();
+  bc.transportFreeNote = val('admBkFreeNote').trim();
+  bc.transportOutsideLabel = val('admBkOutLabel').trim();
+  bc.transportOutsideNote = val('admBkOutNote').trim();
+  bc.flavors = val('admBkFlavors').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+
+  const pkgRows = document.querySelectorAll('#admBkPackagesList [data-pkg-idx]');
+  const nextPkgs = [];
+  pkgRows.forEach(function (row) {
+    const q = function (sel) { return row.querySelector(sel); };
+    const name = q('.p-name') ? q('.p-name').value.trim() : '';
+    if (!name) return;
+    const key = (q('.p-key') ? q('.p-key').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_') : '') || name.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+    nextPkgs.push({
+      key: key,
+      name: name,
+      badge: q('.p-badge') ? q('.p-badge').value.trim() : '',
+      limit: Math.max(1, Math.round(Number(q('.p-limit') ? q('.p-limit').value : 20) || 20)),
+      price: Math.max(0, Math.round(Number(q('.p-price') ? q('.p-price').value : 4000) || 0)),
+      hours: (q('.p-hours') ? q('.p-hours').value.trim() : '') || '3 hours',
+      offerText: q('.p-offer') ? q('.p-offer').value.trim() : '',
+      active: Boolean(q('.p-active') && q('.p-active').checked)
+    });
+  });
+  if (nextPkgs.length) bc.packages = nextPkgs;
+}
+
+function renderBookingPackagesEditor() {
+  const el = document.getElementById('admBkPackagesList');
+  if (!el) return;
+  const pkgs = adminSettingsState.bookingConfig.packages || [];
+  el.innerHTML = pkgs.map(function (p, idx) {
+    return '<div class="admin-item-box" data-pkg-idx="' + idx + '">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">'
+      + '<label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#ad1457;"><input type="checkbox" class="p-active" ' + (p.active !== false ? 'checked' : '') + '> Show on Booking Page</label>'
+      + '<button type="button" onclick="removeBookingPkg(' + idx + ')" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;font-size:0.78rem;">Delete</button>'
+      + '</div>'
+      + '<div class="admin-grid-3">'
+      + '<div><label style="font-size:0.75rem;font-weight:600;">Package Name</label><input type="text" class="form-input p-name" value="' + adminEsc(p.name) + '"></div>'
+      + '<div><label style="font-size:0.75rem;font-weight:600;">Price (KSh)</label><input type="number" min="0" class="form-input p-price" value="' + (Number(p.price) || 0) + '"></div>'
+      + '<div><label style="font-size:0.75rem;font-weight:600;">Guest Limit</label><input type="number" min="1" class="form-input p-limit" value="' + (Number(p.limit) || 20) + '"></div>'
+      + '</div>'
+      + '<div class="admin-grid-3" style="margin-top:8px;">'
+      + '<div><label style="font-size:0.75rem;font-weight:600;">Duration</label><input type="text" class="form-input p-hours" value="' + adminEsc(p.hours) + '"></div>'
+      + '<div><label style="font-size:0.75rem;font-weight:600;">Top Badge</label><input type="text" class="form-input p-badge" placeholder="Most Popular" value="' + adminEsc(p.badge) + '"></div>'
+      + '<div><label style="font-size:0.75rem;font-weight:600;">Special Offer Pill</label><input type="text" class="form-input p-offer" placeholder="e.g. Free Cup Labels" value="' + adminEsc(p.offerText) + '"></div>'
+      + '</div>'
+      + '<input type="hidden" class="p-key" value="' + adminEsc(p.key) + '">'
+      + '</div>';
+  }).join('');
+}
+
+function addBookingPackageRow() {
+  readBookingFormIntoState();
+  adminSettingsState.bookingConfig.packages.push({
+    key: 'pkg_' + Date.now(),
+    name: 'Custom Sweet Package',
+    badge: 'New',
+    limit: 30,
+    price: 7500,
+    hours: '3 hours',
+    offerText: '',
+    active: true
+  });
+  renderBookingPackagesEditor();
+}
+
+function removeBookingPkg(idx) {
+  readBookingFormIntoState();
+  if (adminSettingsState.bookingConfig.packages.length <= 1) {
+    alert('Keep at least one active booking package.');
+    return;
+  }
+  adminSettingsState.bookingConfig.packages.splice(idx, 1);
+  renderBookingPackagesEditor();
+}
+
+async function renderPromosAndBookingTab() {
+  await fetchAdminCloudSettings(false);
+  const bc = adminSettingsState.bookingConfig;
+  const sc = adminSettingsState.salesConfig;
+
+  const setVal = function (id, v) { const e = document.getElementById(id); if (e) e.value = v !== undefined && v !== null ? v : ''; };
+  setVal('admSalesBannerInput', sc.bannerText || '');
+  setVal('admFreeDeliveryInput', sc.freeDeliveryMin || 0);
+  renderSalesRulesEditor();
+  renderDealsPreview();
+
+  setVal('admBkKicker', bc.kicker);
+  setVal('admBkTitle', bc.heroTitle);
+  setVal('admBkSub', bc.heroSubtitle);
+  setVal('admBkPromo', bc.promoHighlight || '');
+  setVal('admBkMinDays', bc.minDaysAhead);
+  setVal('admBkDepositPct', bc.depositPercent);
+  setVal('admBkExtraPrice', bc.extraGuestPrice);
+  setVal('admBkLabelsPrice', bc.labelsAddonPrice);
+  setVal('admBkLabelsTitle', bc.labelsAddonTitle);
+  setVal('admBkFreeLabel', bc.transportFreeLabel);
+  setVal('admBkFreeNote', bc.transportFreeNote);
+  setVal('admBkOutLabel', bc.transportOutsideLabel);
+  setVal('admBkOutNote', bc.transportOutsideNote);
+  setVal('admBkFlavors', Array.isArray(bc.flavors) ? bc.flavors.join(', ') : '');
+  renderBookingPackagesEditor();
+}
+
+function mountPromosAndBookingTab() {
+  const box = document.getElementById('ownerDashboardBox');
+  const btnProducts = document.getElementById('btnProducts');
+  const productsTab = document.getElementById('productsTab');
+  if (!box || box.style.display === 'none' || !btnProducts || !productsTab) return;
+
+  if (!document.getElementById('btnPromos')) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'btnPromos';
+    btn.className = btnProducts.className.split(/\s+/).filter(function (c) { return c && c !== 'active'; }).join(' ');
+    btn.textContent = 'Promos & Events';
+    btn.addEventListener('click', function () { showTab('promosTab'); });
+    btnProducts.parentNode.appendChild(btn);
+  }
+
+  if (!document.getElementById('promosTab')) {
+    const tab = document.createElement('div');
+    tab.id = 'promosTab';
+    tab.className = 'tab-content';
+    tab.style.display = 'none';
+    tab.innerHTML =
+      '<div class="admin-section-card">'
+      + '<h3 style="color:#d81b60;margin-bottom:6px;">Sales &amp; Discount Booster Engine</h3>'
+      + '<p style="font-size:0.85rem;color:#666;margin-bottom:12px;">Create automatic bulk deals, spend thresholds, promo codes, free delivery, or flash sales. Clients automatically see live offer banners, badges, nudges, and checkout savings.</p>'
+      + '<div class="admin-grid-2">'
+      + '<div><label style="font-size:0.8rem;font-weight:700;">Deals Banner Headline (shown on Homepage &amp; Booking)</label><input type="text" id="admSalesBannerInput" class="form-input" placeholder="e.g. Sweet Deal Week — Save up to 15% today!"></div>'
+      + '<div><label style="font-size:0.8rem;font-weight:700;">Free Delivery Over (KSh, 0 = off)</label><input type="number" min="0" id="admFreeDeliveryInput" class="form-input" placeholder="0"></div>'
+      + '</div>'
+      + '<div style="margin-top:12px;"><strong style="font-size:0.82rem;color:#880e4f;">1-Click Sales Scenarios:</strong>'
+      + '<div class="admin-preset-bar">'
+      + '<button type="button" class="admin-preset-chip" onclick="addSalesPreset(\'buy5\')">+ Buy 5+ Get 10% Off</button>'
+      + '<button type="button" class="admin-preset-chip" onclick="addSalesPreset(\'buy10\')">+ Buy 10+ Get 15% Off</button>'
+      + '<button type="button" class="admin-preset-chip" onclick="addSalesPreset(\'spend2000\')">+ Spend KSh 2,000 Save 300</button>'
+      + '<button type="button" class="admin-preset-chip" onclick="addSalesPreset(\'flash15\')">+ 15% Flash Sale (Treats)</button>'
+      + '<button type="button" class="admin-preset-chip" onclick="addSalesPreset(\'merch2\')">+ Merch 2+ Get 10% Off</button>'
+      + '<button type="button" class="admin-preset-chip" onclick="addSalesPreset(\'vipcode\')">+ VIP Code: SWEET10</button>'
+      + '<button type="button" class="admin-preset-chip" onclick="addSalesPreset(\'earlybird\')">+ Booking Early Bird 10%</button>'
+      + '<button type="button" class="admin-preset-chip" onclick="addSalesPreset(\'bigparty\')">+ Booking 40+ Guests KSh 1,000 Off</button>'
+      + '</div></div>'
+      + '<div id="admSalesRulesList"></div>'
+      + '<div style="margin:12px 0;"><strong style="font-size:0.82rem;color:#880e4f;display:block;margin-bottom:6px;">Client View Preview:</strong><div id="admDealsPreview"></div></div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;">'
+      + '<button type="button" class="btn btn-outline" onclick="addSalesPreset(\'custom\')">+ Add Custom Rule</button>'
+      + '<button type="button" id="admSaveSalesBtn" data-label="Save Sales &amp; Discounts Live" class="btn btn-primary" onclick="readSalesFormIntoState();saveCloudSettingsPatch({salesConfig:adminSettingsState.salesConfig},document.getElementById(\'admSalesStatus\'),this)">Save Sales &amp; Discounts Live</button>'
+      + '<span id="admSalesStatus" style="font-size:0.84rem;font-weight:700;"></span>'
+      + '</div>'
+      + '</div>'
+
+      + '<div class="admin-section-card">'
+      + '<h3 style="color:#d81b60;margin-bottom:6px;">Event Booking Page Full Editor (booking.html)</h3>'
+      + '<p style="font-size:0.85rem;color:#666;margin-bottom:12px;">Edit every package, price, guest limit, flavour, offer badge, fee, deposit %, and transport zone on the live Event Booking page.</p>'
+      + '<div class="admin-grid-2">'
+      + '<div><label style="font-size:0.8rem;font-weight:700;">Top Kicker Label</label><input type="text" id="admBkKicker" class="form-input"></div>'
+      + '<div><label style="font-size:0.8rem;font-weight:700;">Hero Headline</label><input type="text" id="admBkTitle" class="form-input"></div>'
+      + '</div>'
+      + '<div style="margin-top:8px;"><label style="font-size:0.8rem;font-weight:700;">Hero Subtitle</label><textarea id="admBkSub" rows="2" class="form-input"></textarea></div>'
+      + '<div style="margin-top:8px;"><label style="font-size:0.8rem;font-weight:700;">Booking Offer Banner Highlight (Optional)</label><input type="text" id="admBkPromo" class="form-input" placeholder="e.g. Book 2+ weeks ahead and save 10% automatically!"></div>'
+      + '<div class="admin-grid-2" style="margin-top:10px;">'
+      + '<div><label style="font-size:0.8rem;font-weight:700;">Deposit % Required</label><input type="number" min="10" max="100" id="admBkDepositPct" class="form-input"></div>'
+      + '<div><label style="font-size:0.8rem;font-weight:700;">Min Advance Days</label><input type="number" min="0" max="90" id="admBkMinDays" class="form-input"></div>'
+      + '<div><label style="font-size:0.8rem;font-weight:700;">Extra Guest Fee (KSh)</label><input type="number" min="0" id="admBkExtraPrice" class="form-input"></div>'
+      + '<div><label style="font-size:0.8rem;font-weight:700;">Cup Labels Add-on Fee (KSh)</label><input type="number" min="0" id="admBkLabelsPrice" class="form-input"></div>'
+      + '</div>'
+      + '<div class="admin-grid-2" style="margin-top:8px;">'
+      + '<div><label style="font-size:0.8rem;font-weight:700;">Add-on Card Title</label><input type="text" id="admBkLabelsTitle" class="form-input"></div>'
+      + '<div><label style="font-size:0.8rem;font-weight:700;">Available Event Flavours (comma-separated)</label><input type="text" id="admBkFlavors" class="form-input"></div>'
+      + '</div>'
+      + '<div class="admin-grid-2" style="margin-top:8px;">'
+      + '<div><label style="font-size:0.8rem;font-weight:700;">Free Zone Label</label><input type="text" id="admBkFreeLabel" class="form-input"></div>'
+      + '<div><label style="font-size:0.8rem;font-weight:700;">Free Zone Quote Note</label><input type="text" id="admBkFreeNote" class="form-input"></div>'
+      + '<div><label style="font-size:0.8rem;font-weight:700;">Outside Zone Label</label><input type="text" id="admBkOutLabel" class="form-input"></div>'
+      + '<div><label style="font-size:0.8rem;font-weight:700;">Outside Zone Quote Note</label><input type="text" id="admBkOutNote" class="form-input"></div>'
+      + '</div>'
+      + '<h4 style="color:#ad1457;margin:14px 0 8px;">Event Packages</h4>'
+      + '<div id="admBkPackagesList"></div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;">'
+      + '<button type="button" class="btn btn-outline" onclick="addBookingPackageRow()">+ Add Event Package</button>'
+      + '<button type="button" id="admSaveBkBtn" data-label="Save Booking Page Live" class="btn btn-primary" onclick="readBookingFormIntoState();saveCloudSettingsPatch({bookingConfig:adminSettingsState.bookingConfig},document.getElementById(\'admBkStatus\'),this)">Save Booking Page Live</button>'
+      + '<span id="admBkStatus" style="font-size:0.84rem;font-weight:700;"></span>'
+      + '</div>'
+      + '</div>';
+    productsTab.parentNode.appendChild(tab);
+    renderPromosAndBookingTab();
+  }
+}
+
+const promosObserver = new MutationObserver(mountPromosAndBookingTab);
+promosObserver.observe(document.documentElement, { childList: true, subtree: true });
+mountPromosAndBookingTab();
 
 </script>
 </body>

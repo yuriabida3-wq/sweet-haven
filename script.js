@@ -131,13 +131,28 @@ function buildCatalogCardHtml(prod, kind) {
     return `
     <div class="product-card">
         ${stockBadge}
-        ${prod.offer ? `<div class="badge">${escapeHtml(prod.offer)}</div>` : ''}
+        ${(function(){
+            var badgeText = prod.offer || '';
+            var sc = window.SweetHavenPromo && window.__shSettings ? window.__shSettings.salesConfig : null;
+            var pInfo = window.SweetHavenPromo ? window.SweetHavenPromo.getItemBadgeInfo({ salesConfig: sc, target: kind === 'merch' ? 'merch' : 'products', unitPrice: Number(prod.price) || 0 }) : null;
+            if (!badgeText && pInfo && pInfo.badgeText) badgeText = pInfo.badgeText;
+            var isPromoBadge = Boolean(pInfo && pInfo.badgeText && badgeText === pInfo.badgeText);
+            return badgeText ? `<div class="badge${isPromoBadge ? ' promo-badge' : ''}">${escapeHtml(badgeText)}</div>` : '';
+        })()}
         <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(prod.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="product-img" onerror="this.onerror=null;this.src=FALLBACK_IMG">
         <h3 class="product-title">${escapeHtml(String(prod.name || '').toUpperCase())}</h3>
         <p class="product-desc">${escapeHtml(prod.desc)}</p>
         ${flavors.length > 0 ? `<div class="flavor-tags">${flavors.map(f => `<span class="flavor-tag">${escapeHtml(f)}</span>`).join('')}</div>` : ''}
         ${presetHtml}
-        <div class="product-price">KSh ${(Number(prod.price) || 0).toLocaleString()}</div>
+        ${(function(){
+            var sc = window.SweetHavenPromo && window.__shSettings ? window.__shSettings.salesConfig : null;
+            var pInfo = window.SweetHavenPromo ? window.SweetHavenPromo.getItemBadgeInfo({ salesConfig: sc, target: kind === 'merch' ? 'merch' : 'products', unitPrice: Number(prod.price) || 0 }) : null;
+            var hint = (pInfo && pInfo.hintText) ? `<div class="sh-promo-hint">${escapeHtml(pInfo.hintText)}</div>` : '';
+            if (pInfo && pInfo.hasImmediateDiscount) {
+                return hint + `<div class="product-price"><span class="price-strike">KSh ${pInfo.originalPrice.toLocaleString()}</span><span class="price-promo">KSh ${pInfo.discountedPrice.toLocaleString()}</span></div>`;
+            }
+            return hint + `<div class="product-price">KSh ${(Number(prod.price) || 0).toLocaleString()}</div>`;
+        })()}
         <button type="button" onclick="openOrderModalById('${pid}', '${kind}')" class="btn btn-order" ${isSoldOut ? 'disabled' : ''}>${isSoldOut ? 'Out of Stock' : 'Order &amp; Pay (M-Pesa)'}</button>
     </div>`;
 }
@@ -205,6 +220,9 @@ function openOrderModal(productName, price, flavors, meta) {
     document.getElementById('modalProductName').value = productName;
     document.getElementById('modalQuantity').value = 1;
     document.getElementById('modalPhone').value = '';
+    var pIn = document.getElementById('modalPromoInput');
+    if (pIn) pIn.value = window.__pendingPromoCode || '';
+    window.__pendingPromoCode = '';
     document.getElementById('modalDestination').value = '';
     document.getElementById('destinationGroup').style.display = 'none';
     document.querySelector('input[name="orderType"][value="Pickup"]').checked = true;
@@ -317,12 +335,80 @@ function toggleDestination() { const type = document.querySelector('input[name="
 function computeCurrentOrderTotal() {
     const presets = Array.isArray(currentProduct.presets) ? currentProduct.presets : [];
     const matched = presets.find((pr) => Number(pr.qty) === quantity && Number(pr.price) > 0);
-    if (matched) return { total: Number(matched.price), presetLabel: matched.label || (quantity + ' Pack Preset') };
-    return { total: currentProduct.price * quantity, presetLabel: '' };
+    const subtotal = matched ? Number(matched.price) : (currentProduct.price * quantity);
+    const presetLabel = matched ? (matched.label || (quantity + ' Pack Preset')) : '';
+    const promoEl = document.getElementById('modalPromoInput');
+    const promoCode = promoEl ? promoEl.value.trim().toUpperCase() : '';
+    const sc = (window.__shSettings && window.__shSettings.salesConfig) ? window.__shSettings.salesConfig : null;
+    if (window.SweetHavenPromo && sc && subtotal > 0) {
+        const target = currentProduct.kind === 'merch' ? 'merch' : 'products';
+        const d = window.SweetHavenPromo.evaluateDiscounts({
+            salesConfig: sc,
+            target: target,
+            subtotal: subtotal,
+            qty: quantity,
+            promoCode: promoCode
+        });
+        return {
+            subtotal: d.subtotal,
+            discountAmount: d.discountAmount,
+            discountLabel: d.discountLabel,
+            appliedCode: d.appliedCode,
+            codeInvalidReason: d.codeInvalidReason,
+            freeDelivery: d.freeDelivery,
+            nudge: d.nudge,
+            total: d.finalTotal,
+            presetLabel: presetLabel,
+            promoCode: promoCode
+        };
+    }
+    return { subtotal: subtotal, discountAmount: 0, discountLabel: '', appliedCode: '', codeInvalidReason: '', freeDelivery: false, nudge: '', total: subtotal, presetLabel: presetLabel, promoCode: promoCode };
+}
+
+function applyModalPromo() {
+    updateTotal();
 }
 
 function updateTotal() {
     const calc = computeCurrentOrderTotal();
+    const row = document.getElementById('modalDiscountRow');
+    const lbl = document.getElementById('modalDiscountLabel');
+    const val = document.getElementById('modalDiscountValue');
+    const fb = document.getElementById('modalPromoFeedback');
+    const nudgeEl = document.getElementById('modalNudgeBox');
+    const freeEl = document.getElementById('modalFreeDeliveryBadge');
+
+    if (row && lbl && val) {
+        if (calc.discountAmount > 0) {
+            row.style.display = 'flex';
+            lbl.textContent = calc.discountLabel || 'Discount Applied';
+            val.textContent = '-KSh ' + calc.discountAmount.toLocaleString();
+        } else {
+            row.style.display = 'none';
+        }
+    }
+    if (fb) {
+        if (calc.codeInvalidReason) {
+            fb.style.color = '#b91c1c';
+            fb.textContent = calc.codeInvalidReason;
+        } else if (calc.appliedCode) {
+            fb.style.color = '#15803d';
+            fb.textContent = 'Promo code ' + calc.appliedCode + ' applied!';
+        } else {
+            fb.textContent = '';
+        }
+    }
+    if (nudgeEl) {
+        if (calc.nudge) {
+            nudgeEl.style.display = 'block';
+            nudgeEl.textContent = calc.nudge;
+        } else {
+            nudgeEl.style.display = 'none';
+        }
+    }
+    if (freeEl) {
+        freeEl.style.display = calc.freeDelivery ? 'inline-block' : 'none';
+    }
     document.getElementById('modalTotalPrice').innerText = (currentProduct.price === 0 && calc.total === 0)
         ? 'To be confirmed'
         : ('KSh ' + calc.total.toLocaleString() + (calc.presetLabel ? ' (Bundle Applied)' : ''));
@@ -351,6 +437,11 @@ async function submitOrder() {
         item: currentProduct.name,
         flavor: currentFlavor,
         presetLabel: calc.presetLabel,
+        promoCode: calc.appliedCode || calc.promoCode || '',
+        subtotal: calc.subtotal,
+        discountAmount: calc.discountAmount || 0,
+        discountLabel: calc.discountLabel || '',
+        freeDelivery: Boolean(calc.freeDelivery),
         qty,
         type: orderType,
         destination,
@@ -373,6 +464,10 @@ async function submitOrder() {
         if (res.ok) {
             const srv = await res.json().catch(() => ({}));
             if (typeof srv.total === 'number') orderRecord.total = srv.total;
+            if (typeof srv.subtotal === 'number') orderRecord.subtotal = srv.subtotal;
+            if (typeof srv.discountAmount === 'number') orderRecord.discountAmount = srv.discountAmount;
+            if (srv.discountLabel) orderRecord.discountLabel = srv.discountLabel;
+            if (typeof srv.freeDelivery === 'boolean') orderRecord.freeDelivery = srv.freeDelivery;
         }
     } catch (_) {}
 
@@ -773,3 +868,41 @@ function toggleShDrawer(open) {
     d.classList.toggle('open', isOpen);
     b.classList.toggle('open', isOpen);
 }
+
+// === SWEET HAVEN PROMO ENGINE PATCH ===
+window.__shSettings = (window.SweetHavenPromo && window.SweetHavenPromo.getCachedSettings()) || {};
+function renderPublicDealsBanner(settings) {
+    window.__shSettings = settings || window.__shSettings;
+    var wrap = document.getElementById('shDealsBannerWrap');
+    if (wrap && window.SweetHavenPromo && window.__shSettings) {
+        window.SweetHavenPromo.renderDealsShowcase(wrap, window.__shSettings.salesConfig, {
+            target: 'all',
+            onPickCode: function(code) {
+                window.__pendingPromoCode = code;
+                var inp = document.getElementById('modalPromoInput');
+                if (inp) { inp.value = code; updateTotal(); }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(code).catch(function(){});
+                }
+                var grid = document.getElementById('productGrid');
+                if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    }
+}
+document.addEventListener('DOMContentLoaded', function() {
+    var applyAll = function(s) {
+        if (!s) return;
+        window.__shSettings = s;
+        if (typeof applyHeroSettings === 'function') applyHeroSettings(s);
+        renderPublicDealsBanner(s);
+        if (typeof renderStoreProducts === 'function') renderStoreProducts();
+        if (typeof renderMerchSection === 'function') renderMerchSection();
+    };
+    if (window.SweetHavenPromo) {
+        window.SweetHavenPromo.loadSettings(applyAll);
+    }
+    var pi = document.getElementById('modalPromoInput');
+    if (pi) pi.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); applyModalPromo(); } });
+});
+window.applyModalPromo = applyModalPromo;

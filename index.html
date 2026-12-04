@@ -9,9 +9,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
-    <link rel="preload" as="style" href="style.css?v=20261204">
-    <link rel="stylesheet" href="style.css?v=20261204">
+    <link rel="preload" as="style" href="style.css?v=20261204c">
+    <link rel="stylesheet" href="style.css?v=20261204c">
     <link rel="preload" as="image" href="logo3.webp">
+    <link rel="preload" as="fetch" href="/api/settings" crossorigin>
+    <link rel="preload" as="fetch" href="/api/catalog" crossorigin>
 </head>
 <body>
 
@@ -37,6 +39,8 @@
                 
             </div>
         </header>
+
+        <div id="shDealsBannerWrap" style="padding:0 16px;"></div>
 
         <section id="products" class="section">
             <h2 class="section-title">Our Signature Treats</h2>
@@ -139,6 +143,20 @@
                 </div>
             </div>
             <div class="form-group" id="destinationGroup" style="display: none;"><label>Delivery Destination:</label><input type="text" id="modalDestination" placeholder="e.g., Bungoma Town..." class="form-input"></div>
+            <div class="modal-promo-box" id="modalPromoBox">
+                <label for="modalPromoInput" style="display:block;font-size:0.8rem;font-weight:700;color:#ad1457;margin-bottom:5px;">Promo Code (Optional):</label>
+                <div class="modal-promo-row">
+                    <input type="text" id="modalPromoInput" class="form-input" placeholder="Enter promo code" style="margin:0;">
+                    <button type="button" id="modalPromoApplyBtn" onclick="applyModalPromo()" class="modal-promo-btn">Apply</button>
+                </div>
+                <div id="modalPromoFeedback" style="font-size:0.78rem;margin-top:5px;"></div>
+                <div id="modalNudgeBox" class="modal-nudge-pill" style="display:none;"></div>
+            </div>
+            <div id="modalDiscountRow" class="modal-savings-row" style="display:none;">
+                <span id="modalDiscountLabel">Discount Applied</span>
+                <span id="modalDiscountValue">-KSh 0</span>
+            </div>
+            <div id="modalFreeDeliveryBadge" class="sh-promo-hint" style="display:none;margin-bottom:6px;">FREE Delivery Unlocked!</div>
             <div class="total-box"><span>Total:</span><span id="modalTotalPrice">KSh 0</span></div>
             <button type="button" onclick="submitOrder()" class="btn btn-primary" style="width: 100%; margin-top: 15px;">Place My Order 🍭</button>
         </div>
@@ -226,8 +244,9 @@
         </div>
     </div>
 
-    <script src="receipt.js?v=20261204" defer></script>
-  <script src="script.js?v=20261204" defer></script>
+    <script src="receipt.js?v=20261204c" defer></script>
+  <script src="promo-engine.js?v=20261204c" defer></script>
+    <script src="script.js?v=20261204c" defer></script>
 
     
     <div id="shDrawerBackdrop" class="sh-drawer-backdrop" onclick="toggleShDrawer(false)"></div>

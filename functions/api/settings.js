@@ -1,8 +1,5 @@
 import { json, verifyToken, getCookie, sameOriginOk, cleanText } from './_utils.js';
-
-const DEFAULT_SETTINGS = {
-  heroPriceBadge: 'Mini Cup — KSh 100 | Maxi Cup — KSh 159'
-};
+import { DEFAULT_SETTINGS, mergeSettings } from './_pricing.js';
 
 export async function onRequestGet({ request, env, waitUntil }) {
   try {
@@ -13,7 +10,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
     if (!env.DB) return json({ error: 'KV DB not bound' }, 503);
     const saved = await env.DB.get('site:settings', 'json');
-    const settings = { ...DEFAULT_SETTINGS, ...(saved && typeof saved === 'object' ? saved : {}) };
+    const settings = mergeSettings(saved);
     const resp = new Response(JSON.stringify({ settings }), {
       status: 200,
       headers: {
@@ -38,9 +35,20 @@ export async function onRequestPut({ request, env, waitUntil }) {
 
   try {
     const body = await request.json();
-    const s = (body && body.settings && typeof body.settings === 'object') ? body.settings : (body || {});
-    const heroPriceBadge = s.heroPriceBadge === '' ? '' : cleanText(s.heroPriceBadge, 140);
-    const settings = { heroPriceBadge, updatedAt: new Date().toISOString() };
+    const incoming = (body && body.settings && typeof body.settings === 'object') ? body.settings : (body || {});
+    const existing = await env.DB.get('site:settings', 'json').catch(() => null);
+    const prev = mergeSettings(existing);
+
+    const nextRaw = {
+      heroPriceBadge: incoming.heroPriceBadge !== undefined
+        ? (incoming.heroPriceBadge === '' ? '' : cleanText(incoming.heroPriceBadge, 140))
+        : prev.heroPriceBadge,
+      bookingConfig: incoming.bookingConfig !== undefined ? incoming.bookingConfig : prev.bookingConfig,
+      salesConfig: incoming.salesConfig !== undefined ? incoming.salesConfig : prev.salesConfig,
+      updatedAt: new Date().toISOString()
+    };
+
+    const settings = mergeSettings(nextRaw);
     await env.DB.put('site:settings', JSON.stringify(settings));
 
     const cacheKey = new Request(new URL('/api/settings', request.url).toString(), { method: 'GET' });
