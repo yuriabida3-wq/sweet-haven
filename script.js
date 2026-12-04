@@ -53,9 +53,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const cachedMerch = getMerch();
     renderStoreProducts(cachedProds);
     renderStoreMerch(cachedMerch);
-    Promise.all([loadProductsFromCloud(), loadMerchFromCloud()]).then(([freshProds, freshMerch]) => {
+    applyHeroSettings(getCachedSettings());
+    Promise.all([loadProductsFromCloud(), loadMerchFromCloud(), loadSettingsFromCloud()]).then(([freshProds, freshMerch, freshSettings]) => {
         if (catalogSig(freshProds) !== catalogSig(cachedProds)) renderStoreProducts(freshProds);
         if (catalogSig(freshMerch) !== catalogSig(cachedMerch)) renderStoreMerch(freshMerch);
+        if (freshSettings) applyHeroSettings(freshSettings);
     });
     spawnCandyBackground();
     document.querySelectorAll('a[href^="#"]').forEach(link => {
@@ -676,3 +678,89 @@ async function unlockHallOfFame() {
 }
 
 window.unlockHallOfFame = unlockHallOfFame;
+
+
+function getCachedSettings() {
+    try { return JSON.parse(localStorage.getItem('sweetHavenSiteSettings') || 'null'); } catch (_) { return null; }
+}
+
+function applyHeroSettings(settings) {
+    const el = document.getElementById('heroPriceBadge');
+    if (!el || !settings || settings.heroPriceBadge === undefined) return;
+    const text = String(settings.heroPriceBadge || '').trim();
+    if (!text) {
+        el.style.display = 'none';
+    } else {
+        el.textContent = text;
+        el.style.display = 'inline-block';
+    }
+}
+
+async function loadSettingsFromCloud() {
+    try {
+        const res = await fetch('/api/settings');
+        if (res.ok) {
+            const data = await res.json();
+            if (data && data.settings) {
+                try { localStorage.setItem('sweetHavenSiteSettings', JSON.stringify(data.settings)); } catch (_) {}
+                return data.settings;
+            }
+        }
+    } catch (_) {}
+    return getCachedSettings();
+}
+
+function openInquiryModal() {
+    const m = document.getElementById('inquiryModal');
+    const formWrap = document.getElementById('inquiryFormWrap');
+    const okWrap = document.getElementById('inquirySuccessWrap');
+    if (formWrap) formWrap.style.display = 'block';
+    if (okWrap) okWrap.style.display = 'none';
+    ['inqName', 'inqPhone', 'inqLocation', 'inqMessage'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    if (m) m.style.display = 'flex';
+}
+
+function closeInquiryModal() {
+    const m = document.getElementById('inquiryModal');
+    if (m) m.style.display = 'none';
+}
+
+async function submitInquiry() {
+    const name = (document.getElementById('inqName') && document.getElementById('inqName').value || '').trim();
+    const phone = (document.getElementById('inqPhone') && document.getElementById('inqPhone').value || '').trim();
+    const location = (document.getElementById('inqLocation') && document.getElementById('inqLocation').value || '').trim();
+    const topic = (document.getElementById('inqTopic') && document.getElementById('inqTopic').value || 'General Question').trim();
+    const message = (document.getElementById('inqMessage') && document.getElementById('inqMessage').value || '').trim();
+
+    if (!name) { alert('Please enter your name.'); return; }
+    if (phone.replace(/\D/g, '').length < 9) { alert('Please enter a valid Kenyan phone number.'); return; }
+    if (!message || message.length < 3) { alert('Please write your inquiry or message.'); return; }
+
+    const btn = document.getElementById('inqSubmitBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+    try {
+        const res = await fetch('/api/inquiries', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, phone, location, topic, message })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+            alert(data.error || 'Could not send message. Please try again.');
+            return;
+        }
+        const refEl = document.getElementById('inqRefText');
+        if (refEl) refEl.textContent = data.id || 'Sent';
+        const fw = document.getElementById('inquiryFormWrap');
+        const sw = document.getElementById('inquirySuccessWrap');
+        if (fw) fw.style.display = 'none';
+        if (sw) sw.style.display = 'block';
+    } catch (_) {
+        alert('Network error sending message. Please check your connection and try again.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Send Message to Inbox 💌'; }
+    }
+}

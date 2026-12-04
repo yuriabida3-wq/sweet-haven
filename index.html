@@ -35,7 +35,7 @@
                 <img src="logo3.webp" onerror="this.onerror=null;this.src='logo3.png'" alt="Sweet Haven Logo" width="180" height="180" fetchpriority="high" decoding="async" class="main-logo">
                 <h1 class="hero-title">Sweet Moments, <br>Made Fresh.</h1>
                 <p class="hero-subtitle">Bungoma's Premium Cotton Candy Experience</p>
-                <div class="hero-price-badge">Mini Cup — KSh 100 | Maxi Cup — KSh 159</div>
+                <div id="heroPriceBadge" class="hero-price-badge">Mini Cup — KSh 100 | Maxi Cup — KSh 159</div>
                 <div class="hero-buttons">
                     <button onclick="openOrderModal('Custom Order', 0, [])" class="btn btn-primary">🛒 Order Now</button>
                     <a href="#location" class="btn btn-outline">📍 Find Us</a>
@@ -52,11 +52,11 @@
             <div id="productGrid" class="product-grid"></div>
         </section>
 
-        <section class="section">
+        <section id="inbox" class="section">
             <div class="combo-banner">
-                <h2>Countrywide Delivery 🚚</h2>
-                <p>We deliver anywhere in Kenya 🇰🇪<br><small>Delivery charges depend on your location.</small></p>
-                <button onclick="openOrderModal('Delivery Inquiry', 0, [])" class="btn btn-dark">Inquire About Delivery</button>
+                <h2>Questions &amp; Custom Inquiries 💌</h2>
+                <p>Countrywide delivery quotes, bulk party orders, special flavors, or anything else — send a message straight to our owner inbox.</p>
+                <button type="button" onclick="openInquiryModal()" class="btn btn-dark">Send Us a Message</button>
             </div>
         </section>
 
@@ -95,7 +95,16 @@
             </div>
         </section>
 
-        <section id="location" class="section">
+        <section class="section">
+            <div class="location-box book-tile">
+                <h3>Live Cotton Candy Station</h3>
+                <p>Live Cotton Candy Station · Events &amp; Celebrations</p>
+                <p>Packages from KSh 4,000 · Book 5 days ahead</p>
+                <a href="booking.html" class="btn btn-primary">Book With Us &rarr;</a>
+            </div>
+        </section>
+
+        <section id="location" class="section" style="padding-top: 0;">
             <div class="location-box">
                 <h3>Visit Sweet Haven</h3>
                 <p>📍 Bungoma Town, Kenya</p>
@@ -105,18 +114,6 @@
                     <a href="https://www.instagram.com/sweethavenbg" target="_blank" rel="noopener noreferrer" class="social-btn">📸 Instagram</a>
                     <a href="https://www.tiktok.com/@sweet.havenke" target="_blank" rel="noopener noreferrer" class="social-btn">🎵 TikTok</a>
                 </div>
-            </div>
-        </section>
-
-        <section class="book-bottom-wrap">
-        </section>
-
-        <section class="section" style="padding-top: 0;">
-            <div class="location-box book-tile">
-                <h3>Live Cotton Candy Station</h3>
-                <p>Live Cotton Candy Station · Events &amp; Celebrations</p>
-                <p>Packages from KSh 4,000 · Book 5 days ahead</p>
-                <a href="booking.html" class="btn btn-primary">Book With Us &rarr;</a>
             </div>
         </section>
 
@@ -152,6 +149,37 @@
             <div class="form-group" id="destinationGroup" style="display: none;"><label>Delivery Destination:</label><input type="text" id="modalDestination" placeholder="e.g., Bungoma Town..." class="form-input"></div>
             <div class="total-box"><span>Total:</span><span id="modalTotalPrice">KSh 0</span></div>
             <button type="button" onclick="submitOrder()" class="btn btn-primary" style="width: 100%; margin-top: 15px;">Place My Order 🍭</button>
+        </div>
+    </div>
+
+    <div id="inquiryModal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeInquiryModal()">&times;</span>
+            <h2 style="color: var(--deep-pink); margin-bottom: 5px;">Send an Inquiry 💌</h2>
+            <p style="color: #666; margin-bottom: 18px; font-size: 0.9rem;">Write your message below and we will get back to you quickly.</p>
+            <div id="inquiryFormWrap">
+                <div class="form-group"><label for="inqName">Your Name:</label><input type="text" id="inqName" class="form-input" placeholder="e.g., Grace Nekesa" required></div>
+                <div class="form-group"><label for="inqPhone">Phone Number (WhatsApp / Call):</label><input type="tel" id="inqPhone" class="form-input" placeholder="e.g., 0712 345 678" required></div>
+                <div class="form-group"><label for="inqLocation">Location or Email (Optional):</label><input type="text" id="inqLocation" class="form-input" placeholder="e.g., Kanduyi, Bungoma or email"></div>
+                <div class="form-group">
+                    <label for="inqTopic">What is this about?</label>
+                    <select id="inqTopic" class="form-input">
+                        <option value="Delivery & Location Quote">Delivery &amp; Location Quote</option>
+                        <option value="Bulk / Party Order">Bulk / Party Order</option>
+                        <option value="Event Live Station">Event Live Station</option>
+                        <option value="Merch Inquiry">Merch Inquiry</option>
+                        <option value="General Question">General Question</option>
+                    </select>
+                </div>
+                <div class="form-group"><label for="inqMessage">Your Message / Details:</label><textarea id="inqMessage" rows="4" class="form-input" placeholder="Tell us your question, preferred flavors, quantity, town, or event date..." required></textarea></div>
+                <button type="button" id="inqSubmitBtn" onclick="submitInquiry()" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Send Message to Inbox 💌</button>
+            </div>
+            <div id="inquirySuccessWrap" style="display:none;text-align:center;padding:14px 4px;">
+                <div style="font-size:2.4rem;margin-bottom:8px;">💌</div>
+                <h3 style="color:var(--deep-pink);margin-bottom:6px;">Message Received!</h3>
+                <p style="color:#555;font-size:0.92rem;line-height:1.5;">Thank you! Your inquiry (<strong id="inqRefText"></strong>) is in the Sweet Haven inbox. We will reach out to your phone shortly.</p>
+                <button type="button" onclick="closeInquiryModal()" class="btn btn-primary" style="width:100%;margin-top:16px;">Back to Sweet Haven</button>
+            </div>
         </div>
     </div>
 

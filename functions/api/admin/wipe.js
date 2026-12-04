@@ -24,7 +24,8 @@ export async function onRequestPost({ request, env }) {
   await Promise.all([
     caches.default.delete(new Request(origin + '/api/products', { method: 'GET' })),
     caches.default.delete(new Request(origin + '/api/merch', { method: 'GET' })),
-    caches.default.delete(new Request(origin + '/api/hall-of-fame', { method: 'GET' }))
+    caches.default.delete(new Request(origin + '/api/hall-of-fame', { method: 'GET' })),
+    caches.default.delete(new Request(origin + '/api/settings', { method: 'GET' }))
   ]).catch(() => {});
 
   return json({ ok: true, deleted });

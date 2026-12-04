@@ -1201,3 +1201,21 @@ img, svg, canvas, video { max-width: 100%; }
 }
 
 #why-us, #merch, #hall-of-fame, #location { content-visibility: auto; contain-intrinsic-size: 420px; }
+
+#inquiryModal textarea.form-input,
+#inquiryModal select.form-input {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 14px;
+    border: 1.5px solid #f48fb1;
+    font-family: inherit;
+    font-size: 0.94rem;
+    color: #3d1c2a;
+    background: #fff9fb;
+}
+#inquiryModal textarea.form-input:focus,
+#inquiryModal select.form-input:focus {
+    outline: none;
+    border-color: var(--deep-pink);
+    box-shadow: 0 0 0 3px rgba(216, 27, 96, 0.14);
+}
