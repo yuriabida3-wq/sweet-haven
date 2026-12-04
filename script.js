@@ -7,10 +7,7 @@ let currentFlavor = '';
 let quantity = 1;
 let currentOrderWhatsApp = '';
 
-const defaultProducts = [
-    { id: 'p1', name: 'Mini Cup', price: 100, desc: 'Small & sweet, perfect for a quick treat.', image: 'https://images.unsplash.com/photo-1575224300306-1b8da36134ec?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80', offer: 'Best Seller', flavors: ['Strawberry', 'Vanilla', 'Bubblegum'] },
-    { id: 'p2', name: 'Maxi Cup', price: 159, desc: 'Bigger serving, bigger sweetness.', image: 'https://images.unsplash.com/photo-1601000938259-9e92002320b2?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80', offer: 'Popular', flavors: ['Chocolate', 'Mango', 'Blueberry', 'Cotton Candy'] }
-];
+const defaultProducts = [];
 
 function escapeHtml(str) {
     return String(str ?? '')
@@ -33,28 +30,19 @@ function sanitizeImageUrl(url) {
 
 async function loadProductsFromCloud() {
     try {
-        try {
-            const kvRes = await fetch('/api/products');
-            if (kvRes.ok) {
-                const kvData = await kvRes.json();
-                if (kvData && Array.isArray(kvData.products) && kvData.products.length > 0) {
-                    try { localStorage.setItem('sweetHavenProducts', JSON.stringify(kvData.products)); } catch (_) {}
-                    return kvData.products;
-                }
+        const kvRes = await fetch('/api/products');
+        if (kvRes.ok) {
+            const kvData = await kvRes.json();
+            if (kvData && Array.isArray(kvData.products)) {
+                try { localStorage.setItem('sweetHavenProducts', JSON.stringify(kvData.products)); } catch (_) {}
+                return kvData.products;
             }
-        } catch (_) {}
-        const res = await fetch('https://api.jsonbin.io/v3/b/' + JSONBIN_BIN_ID + '/latest', {
-            headers: { 'X-Access-Key': JSONBIN_READ_KEY }
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        let products = (data.record && Array.isArray(data.record.products)) ? data.record.products : [];
-        if (products.length === 0) products = defaultProducts;
-        try { localStorage.setItem('sweetHavenProducts', JSON.stringify(products)); } catch (_) {}
-        return products;
-    } catch (e) {
-        console.warn('Cloud load failed, using local cache:', e);
-        return JSON.parse(localStorage.getItem('sweetHavenProducts')) || defaultProducts;
+        }
+    } catch (_) {}
+    try {
+        return JSON.parse(localStorage.getItem('sweetHavenProducts')) || [];
+    } catch (_) {
+        return [];
     }
 }
 
@@ -153,7 +141,7 @@ function renderStoreProducts(products) {
     if (!grid) return;
     if (!products) products = getProducts();
     if (products.length === 0) {
-        grid.innerHTML = '<p style="text-align: center; width: 100%; color: #888;">No products available right now.</p>';
+        grid.innerHTML = '<p style="text-align: center; width: 100%; color: #888;">Our fresh cotton candy menu is being stocked — check back shortly!</p>';
         return;
     }
     grid.innerHTML = products.map((p) => buildCatalogCardHtml(p, 'order')).join('');

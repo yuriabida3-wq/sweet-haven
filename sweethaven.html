@@ -275,7 +275,7 @@ async function refreshCloudProducts() {
             const kvRes = await fetch('/api/products');
             if (kvRes.ok) {
                 const kvData = await kvRes.json();
-                if (kvData && Array.isArray(kvData.products) && kvData.products.length > 0) {
+                if (kvData && Array.isArray(kvData.products)) {
                     try { localStorage.setItem('sweetHavenProducts', JSON.stringify(kvData.products)); } catch (_) {}
                     return;
                 }
@@ -1306,6 +1306,52 @@ function mountMerchAndStockFields() {
 const merchObserver = new MutationObserver(() => mountMerchAndStockFields());
 merchObserver.observe(document.documentElement, { childList: true, subtree: true });
 mountMerchAndStockFields();
+
+
+async function wipeAllDatabaseData() {
+    if (!confirm('This will permanently delete ALL products, merch, Hall of Fame entries, orders, and bookings from the database. Continue?')) return;
+    if (!confirm('Are you 100% sure? This cannot be undone.')) return;
+
+    let cloudMsg = 'Local cache cleared.';
+    try {
+        const res = await fetch('/api/admin/wipe', { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+            cloudMsg = 'Cloudflare DB wiped (' + (data.deleted || 0) + ' records removed) & local cache cleared.';
+        } else if (res.status === 401) {
+            alert('Cloud session not active. Verify ADMIN_PASSWORD and SESSION_SECRET match your passphrase in Cloudflare, then log in again.');
+            return;
+        }
+    } catch (_) {}
+
+    ['sweetHavenProducts','sweetHavenMerch','sweetHavenHof','sweetHavenOrders','sweetHavenBookings','sh_receipt_records_v1'].forEach((k) => {
+        try { localStorage.removeItem(k); } catch (_) {}
+    });
+    merchCache = [];
+    hofListCache = [];
+    if (typeof loadDashboardData === 'function') try { loadDashboardData(); } catch (_) {}
+    if (typeof renderDashboardProducts === 'function') renderDashboardProducts();
+    if (typeof renderRichBookingCards === 'function') renderRichBookingCards();
+    if (typeof renderMerchAdminList === 'function') renderMerchAdminList();
+    if (typeof renderHofManagerList === 'function') renderHofManagerList();
+    alert(cloudMsg + ' You are ready to add real products!');
+}
+
+const wipeBtnObserver = new MutationObserver(() => {
+    const logoutBtn = document.getElementById('logoutBtn');
+    const hdr = logoutBtn && logoutBtn.parentNode;
+    if (hdr && !document.getElementById('wipeDbBtn')) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.id = 'wipeDbBtn';
+        b.className = 'btn';
+        b.style.cssText = 'background:#fee2e2;color:#b91c1c;border:1.5px solid #fca5a5;padding:8px 14px;border-radius:999px;font-size:0.8rem;font-weight:700;cursor:pointer;margin-right:8px;';
+        b.textContent = 'Wipe Database';
+        b.addEventListener('click', wipeAllDatabaseData);
+        hdr.insertBefore(b, logoutBtn);
+    }
+});
+wipeBtnObserver.observe(document.documentElement, { childList: true, subtree: true });
 
 </script>
 </body>
