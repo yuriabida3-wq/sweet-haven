@@ -203,7 +203,8 @@ async function unlockOwner() {
         box.style.display = 'block';
         const fi = document.getElementById('flavorInput');
         if (fi) fi.addEventListener('keypress', function(e) { if (e.key === 'Enter') { e.preventDefault(); addFlavorTag(); } });
-        await syncCloudAdminLogin(cleanPass);
+        const cloudOk = await syncCloudAdminLogin(cleanPass);
+        if (!cloudOk && lastCloudAuthError) { alert("Cloudflare sync warning: " + lastCloudAuthError); }
         await refreshCloudProducts();
         renderFlavorTags(); renderOwnerOrders(); renderOwnerBookings(); renderDashboardProducts();
         resetInactivityTimer();
@@ -1482,21 +1483,26 @@ async function wipeAllDatabaseData() {
     alert(cloudMsg + ' You are ready to add real products!');
 }
 
-const wipeBtnObserver = new MutationObserver(() => {
+function syncWipeBtnVisibility() {
     const logoutBtn = document.getElementById('logoutBtn');
-    const hdr = logoutBtn && logoutBtn.parentNode;
-    if (hdr && !document.getElementById('wipeDbBtn')) {
-        const b = document.createElement('button');
+    const box = document.getElementById('ownerDashboardBox');
+    const isUnlocked = Boolean(sessionMasterKey && box && box.style.display === 'block');
+    let b = document.getElementById('wipeDbBtn');
+    if (logoutBtn && logoutBtn.parentNode && !b) {
+        b = document.createElement('button');
         b.type = 'button';
         b.id = 'wipeDbBtn';
         b.className = 'btn';
-        b.style.cssText = 'background:#fee2e2;color:#b91c1c;border:1.5px solid #fca5a5;padding:8px 14px;border-radius:999px;font-size:0.8rem;font-weight:700;cursor:pointer;margin-right:8px;';
+        b.style.cssText = 'display:none;background:#fee2e2;color:#b91c1c;border:1.5px solid #fca5a5;padding:8px 14px;border-radius:999px;font-size:0.8rem;font-weight:700;cursor:pointer;margin-right:8px;';
         b.textContent = 'Wipe Database';
         b.addEventListener('click', wipeAllDatabaseData);
-        hdr.insertBefore(b, logoutBtn);
+        logoutBtn.parentNode.insertBefore(b, logoutBtn);
     }
-});
-wipeBtnObserver.observe(document.documentElement, { childList: true, subtree: true });
+    if (b) b.style.display = isUnlocked ? 'inline-block' : 'none';
+}
+const wipeBtnObserver = new MutationObserver(syncWipeBtnVisibility);
+wipeBtnObserver.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+syncWipeBtnVisibility();
 
 </script>
 </body>
