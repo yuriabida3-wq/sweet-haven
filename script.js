@@ -1,6 +1,3 @@
-const JSONBIN_BIN_ID = '6aac1335ffd5d1605312a216';
-const JSONBIN_READ_KEY = '$2a$10$g/TSA0KoZQx7Q4ZbvAB2.OCgDQeeYRwGtFtY5Ht8.B7F6aXagYdzu';
-
 const FALLBACK_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'%3E%3Crect width='100%25' height='100%25' fill='%23fce4ec'/%3E%3Ctext x='50%25' y='52%25' dominant-baseline='middle' text-anchor='middle' fill='%23d81b60' font-family='sans-serif' font-size='18'%3ESweet Haven%3C/text%3E%3C/svg%3E";
 let currentProduct = { name: '', price: 0, flavors: [] };
 let currentFlavor = '';
