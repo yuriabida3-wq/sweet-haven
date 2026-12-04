@@ -24,6 +24,19 @@ export const DEFAULT_BOOKING_CONFIG = {
   ]
 };
 
+export const DEFAULT_CONTACT_INFO = {
+  phoneDisplay: '0740 503 058',
+  phoneTel: '+254740503058',
+  whatsappNumber: '254740503058',
+  email: 'sweethavenofficial@gmail.com',
+  address: 'Bungoma Town, Kenya',
+  hours: 'Mon - Sat: 8:00 AM - 5:00 PM',
+  instagramUrl: 'https://www.instagram.com/sweethavenbg',
+  instagramHandle: '@sweethavenbg',
+  tiktokUrl: 'https://www.tiktok.com/@sweet.havenke',
+  tiktokHandle: '@sweet.havenke'
+};
+
 export const DEFAULT_SALES_CONFIG = {
   bannerText: '',
   freeDeliveryMin: 0,
@@ -33,7 +46,8 @@ export const DEFAULT_SALES_CONFIG = {
 export const DEFAULT_SETTINGS = {
   heroPriceBadge: 'Mini Cup — KSh 100 | Maxi Cup — KSh 159',
   bookingConfig: DEFAULT_BOOKING_CONFIG,
-  salesConfig: DEFAULT_SALES_CONFIG
+  salesConfig: DEFAULT_SALES_CONFIG,
+  contactInfo: DEFAULT_CONTACT_INFO
 };
 
 function txt(val, max = 140) {
@@ -158,6 +172,57 @@ export function sanitizeSalesConfig(raw) {
   };
 }
 
+function normalizeContactNumbers(rawPhone) {
+  const cleaned = String(rawPhone || '').trim();
+  const digits = cleaned.replace(/\D/g, '');
+  let wa = '254740503058';
+  let tel = '+254740503058';
+  if (digits.length >= 9) {
+    if (digits.startsWith('254') && digits.length >= 12) {
+      wa = digits;
+      tel = '+' + digits;
+    } else if (digits.startsWith('0') && digits.length >= 10) {
+      wa = '254' + digits.slice(1);
+      tel = '+254' + digits.slice(1);
+    } else if ((digits.startsWith('7') || digits.startsWith('1')) && digits.length === 9) {
+      wa = '254' + digits;
+      tel = '+254' + digits;
+    } else {
+      wa = digits;
+      tel = cleaned.startsWith('+') ? ('+' + digits) : ('+' + digits);
+    }
+  }
+  return { wa, tel };
+}
+
+export function sanitizeContactInfo(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const d = DEFAULT_CONTACT_INFO;
+  const phoneDisplay = txt(src.phoneDisplay !== undefined ? src.phoneDisplay : d.phoneDisplay, 32) || d.phoneDisplay;
+  const nums = normalizeContactNumbers(phoneDisplay);
+  const waCustom = String(src.whatsappNumber || '').replace(/\D/g, '');
+  const whatsappNumber = waCustom.length >= 9 ? waCustom : nums.wa;
+  const email = txt(src.email !== undefined ? src.email : d.email, 90) || d.email;
+  const address = txt(src.address !== undefined ? src.address : d.address, 120) || d.address;
+  const hours = txt(src.hours !== undefined ? src.hours : d.hours, 80) || d.hours;
+  const cleanSocialUrl = (u, fallback) => {
+    const v = String(u || '').trim();
+    return /^https?:\/\//i.test(v) ? v.slice(0, 160) : fallback;
+  };
+  return {
+    phoneDisplay,
+    phoneTel: nums.tel,
+    whatsappNumber,
+    email,
+    address,
+    hours,
+    instagramUrl: cleanSocialUrl(src.instagramUrl, d.instagramUrl),
+    instagramHandle: txt(src.instagramHandle !== undefined ? src.instagramHandle : d.instagramHandle, 48) || d.instagramHandle,
+    tiktokUrl: cleanSocialUrl(src.tiktokUrl, d.tiktokUrl),
+    tiktokHandle: txt(src.tiktokHandle !== undefined ? src.tiktokHandle : d.tiktokHandle, 48) || d.tiktokHandle
+  };
+}
+
 export function mergeSettings(saved) {
   const s = saved && typeof saved === 'object' ? saved : {};
   const heroPriceBadge = s.heroPriceBadge === '' ? '' : (s.heroPriceBadge !== undefined ? txt(s.heroPriceBadge, 140) : DEFAULT_SETTINGS.heroPriceBadge);
@@ -165,6 +230,7 @@ export function mergeSettings(saved) {
     heroPriceBadge,
     bookingConfig: sanitizeBookingConfig(s.bookingConfig),
     salesConfig: sanitizeSalesConfig(s.salesConfig),
+    contactInfo: sanitizeContactInfo(s.contactInfo),
     updatedAt: s.updatedAt || ''
   };
 }

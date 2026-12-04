@@ -29,6 +29,19 @@
     ]
   };
 
+  var DEFAULT_CONTACT_INFO = {
+    phoneDisplay: '0740 503 058',
+    phoneTel: '+254740503058',
+    whatsappNumber: '254740503058',
+    email: 'sweethavenofficial@gmail.com',
+    address: 'Bungoma Town, Kenya',
+    hours: 'Mon - Sat: 8:00 AM - 5:00 PM',
+    instagramUrl: 'https://www.instagram.com/sweethavenbg',
+    instagramHandle: '@sweethavenbg',
+    tiktokUrl: 'https://www.tiktok.com/@sweet.havenke',
+    tiktokHandle: '@sweet.havenke'
+  };
+
   var DEFAULT_SALES_CONFIG = {
     bannerText: '',
     freeDeliveryMin: 0,
@@ -71,6 +84,7 @@
       heroPriceBadge: s.heroPriceBadge !== undefined ? s.heroPriceBadge : 'Mini Cup — KSh 100 | Maxi Cup — KSh 159',
       bookingConfig: bc,
       salesConfig: sc,
+      contactInfo: Object.assign({}, DEFAULT_CONTACT_INFO, (s.contactInfo && typeof s.contactInfo === 'object') ? s.contactInfo : {}),
       updatedAt: s.updatedAt || ''
     };
   }
@@ -365,9 +379,37 @@
     }
   }
 
+  function applyContactInfo(contactInfo) {
+    var ci = Object.assign({}, DEFAULT_CONTACT_INFO, contactInfo || {});
+    var setText = function (sel, val) {
+      document.querySelectorAll(sel).forEach(function (el) { el.textContent = val; });
+    };
+    var setHref = function (sel, val) {
+      document.querySelectorAll(sel).forEach(function (el) { el.setAttribute('href', val); });
+    };
+    setText('[data-sh-phone]', ci.phoneDisplay);
+    setText('[data-sh-phone-tel]', ci.phoneTel);
+    setHref('[data-sh-tel-link]', 'tel:' + ci.phoneTel);
+    setHref('[data-sh-wa-link]', 'https://wa.me/' + ci.whatsappNumber + '?text=' + encodeURIComponent('Hello Sweet Haven! I would like to inquire.'));
+    setText('[data-sh-email]', ci.email);
+    setHref('[data-sh-email-link]', 'mailto:' + ci.email);
+    setText('[data-sh-address]', ci.address);
+    setText('[data-sh-hours]', ci.hours);
+    setHref('[data-sh-map-link]', 'https://maps.google.com/?q=' + encodeURIComponent(ci.address));
+    setHref('[data-sh-ig-link]', ci.instagramUrl);
+    setText('[data-sh-ig-handle]', ci.instagramHandle);
+    setHref('[data-sh-tt-link]', ci.tiktokUrl);
+    setText('[data-sh-tt-handle]', ci.tiktokHandle);
+    document.querySelectorAll('.whatsapp-fab').forEach(function (fab) {
+      fab.setAttribute('href', 'https://wa.me/' + ci.whatsappNumber + '?text=' + encodeURIComponent('Hello Sweet Haven! I would like to inquire.'));
+    });
+  }
+
   global.SweetHavenPromo = {
     DEFAULT_BOOKING_CONFIG: DEFAULT_BOOKING_CONFIG,
     DEFAULT_SALES_CONFIG: DEFAULT_SALES_CONFIG,
+    DEFAULT_CONTACT_INFO: DEFAULT_CONTACT_INFO,
+    applyContactInfo: applyContactInfo,
     normalizeSettings: normalizeSettings,
     getCachedSettings: getCachedSettings,
     saveCachedSettings: saveCachedSettings,

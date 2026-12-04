@@ -120,41 +120,54 @@ function buildCatalogCardHtml(prod, kind) {
     const isSoldOut = hasStock && stockNum <= 0;
     const isLow = hasStock && stockNum > 0 && stockNum <= lowThresh;
 
-    const stockBadge = isSoldOut
-        ? '<div class="stock-badge out">Sold Out</div>'
-        : (isLow ? '<div class="stock-badge low">Only ' + stockNum + ' left!</div>' : '');
+    const sc = window.SweetHavenPromo && window.__shSettings ? window.__shSettings.salesConfig : null;
+    const pInfo = window.SweetHavenPromo
+        ? window.SweetHavenPromo.getItemBadgeInfo({ salesConfig: sc, target: kind === 'merch' ? 'merch' : 'products', unitPrice: Number(prod.price) || 0 })
+        : null;
 
-    const presetHtml = presets.length > 0
-        ? '<div class="preset-tags">' + presets.map((pr) => '<span class="preset-tag">' + Number(pr.qty) + ' for KSh ' + Number(pr.price).toLocaleString() + '</span>').join('') + '</div>'
+    let badgeText = prod.offer || '';
+    if (!badgeText && pInfo && pInfo.badgeText) badgeText = pInfo.badgeText;
+    const isPromoBadge = Boolean(pInfo && pInfo.badgeText && badgeText === pInfo.badgeText);
+
+    const stockBadge = isSoldOut
+        ? '<span class="stock-badge out">Sold Out</span>'
+        : (isLow ? '<span class="stock-badge low">Only ' + stockNum + ' left!</span>' : '');
+
+    const shownFlavors = flavors.slice(0, 3);
+    const extraFlavors = Math.max(0, flavors.length - shownFlavors.length);
+    const flavorHtml = shownFlavors.length
+        ? '<div class="flavor-tags">' + shownFlavors.map((f) => '<span class="flavor-tag">' + escapeHtml(f) + '</span>').join('') + (extraFlavors ? '<span class="flavor-tag">+' + extraFlavors + '</span>' : '') + '</div>'
         : '';
 
+    const presetHint = presets.length > 0
+        ? '<span class="preset-tag">' + presets.length + ' bundle option' + (presets.length > 1 ? 's' : '') + '</span>'
+        : '';
+    const dealHint = (pInfo && pInfo.hintText)
+        ? '<span class="sh-promo-hint">' + escapeHtml(pInfo.hintText) + '</span>'
+        : '';
+
+    const priceHtml = (pInfo && pInfo.hasImmediateDiscount)
+        ? '<div class="product-price"><span class="price-strike">KSh ' + pInfo.originalPrice.toLocaleString() + '</span><span class="price-promo">KSh ' + pInfo.discountedPrice.toLocaleString() + '</span></div>'
+        : '<div class="product-price">KSh ' + (Number(prod.price) || 0).toLocaleString() + '</div>';
+
     return `
-    <div class="product-card">
-        ${stockBadge}
-        ${(function(){
-            var badgeText = prod.offer || '';
-            var sc = window.SweetHavenPromo && window.__shSettings ? window.__shSettings.salesConfig : null;
-            var pInfo = window.SweetHavenPromo ? window.SweetHavenPromo.getItemBadgeInfo({ salesConfig: sc, target: kind === 'merch' ? 'merch' : 'products', unitPrice: Number(prod.price) || 0 }) : null;
-            if (!badgeText && pInfo && pInfo.badgeText) badgeText = pInfo.badgeText;
-            var isPromoBadge = Boolean(pInfo && pInfo.badgeText && badgeText === pInfo.badgeText);
-            return badgeText ? `<div class="badge${isPromoBadge ? ' promo-badge' : ''}">${escapeHtml(badgeText)}</div>` : '';
-        })()}
-        <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(prod.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="product-img" onerror="this.onerror=null;this.src=FALLBACK_IMG">
-        <h3 class="product-title">${escapeHtml(String(prod.name || '').toUpperCase())}</h3>
-        <p class="product-desc">${escapeHtml(prod.desc)}</p>
-        ${flavors.length > 0 ? `<div class="flavor-tags">${flavors.map(f => `<span class="flavor-tag">${escapeHtml(f)}</span>`).join('')}</div>` : ''}
-        ${presetHtml}
-        ${(function(){
-            var sc = window.SweetHavenPromo && window.__shSettings ? window.__shSettings.salesConfig : null;
-            var pInfo = window.SweetHavenPromo ? window.SweetHavenPromo.getItemBadgeInfo({ salesConfig: sc, target: kind === 'merch' ? 'merch' : 'products', unitPrice: Number(prod.price) || 0 }) : null;
-            var hint = (pInfo && pInfo.hintText) ? `<div class="sh-promo-hint">${escapeHtml(pInfo.hintText)}</div>` : '';
-            if (pInfo && pInfo.hasImmediateDiscount) {
-                return hint + `<div class="product-price"><span class="price-strike">KSh ${pInfo.originalPrice.toLocaleString()}</span><span class="price-promo">KSh ${pInfo.discountedPrice.toLocaleString()}</span></div>`;
-            }
-            return hint + `<div class="product-price">KSh ${(Number(prod.price) || 0).toLocaleString()}</div>`;
-        })()}
-        <button type="button" onclick="openOrderModalById('${pid}', '${kind}')" class="btn btn-order" ${isSoldOut ? 'disabled' : ''}>${isSoldOut ? 'Out of Stock' : 'Order &amp; Pay (M-Pesa)'}</button>
-    </div>`;
+    <article class="product-card sh-split-card${isSoldOut ? ' is-sold-out' : ''}" role="button" tabindex="0" onclick="openOrderModalById('${pid}', '${kind}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openOrderModalById('${pid}', '${kind}');}">
+        <div class="sh-card-media">
+            ${stockBadge}
+            ${badgeText ? `<span class="badge${isPromoBadge ? ' promo-badge' : ''}">${escapeHtml(badgeText)}</span>` : ''}
+            <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(prod.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="product-img" onerror="this.onerror=null;this.src=FALLBACK_IMG">
+        </div>
+        <div class="sh-card-body">
+            <h3 class="product-title">${escapeHtml(String(prod.name || '').toUpperCase())}</h3>
+            <p class="product-desc">${escapeHtml(prod.desc || 'Tap to view full details, choose flavor & order.')}</p>
+            ${flavorHtml}
+            <div class="sh-card-hints">${presetHint}${dealHint}</div>
+            <div class="sh-card-foot">
+                ${priceHtml}
+                <span class="btn btn-order sh-card-cta">${isSoldOut ? 'Out of Stock' : 'Tap to Order &rarr;'}</span>
+            </div>
+        </div>
+    </article>`;
 }
 
 function renderStoreProducts(products) {
@@ -195,9 +208,12 @@ function openOrderModalById(id, kind) {
     openOrderModal(prod.name, prod.price, prod.flavors || [], {
         id: safeId(prod.id),
         kind: itemKind,
+        desc: prod.desc || '',
+        image: sanitizeImageUrl(prod.image),
+        offer: prod.offer || '',
+        presets: Array.isArray(prod.presets) ? prod.presets : [],
         stock: prod.stock,
-        lowStockThreshold: prod.lowStockThreshold,
-        presets: Array.isArray(prod.presets) ? prod.presets : []
+        lowStockThreshold: prod.lowStockThreshold
     });
 }
 
@@ -218,6 +234,38 @@ function openOrderModal(productName, price, flavors, meta) {
     selectedPresetLabel = '';
     quantity = 1;
     document.getElementById('modalProductName').value = productName;
+    const mTitle = document.getElementById('modalProductTitle');
+    if (mTitle) mTitle.textContent = productName || 'Complete Your Order';
+    const mImgWrap = document.getElementById('modalProductImgWrap');
+    const mImg = document.getElementById('modalProductImg');
+    if (mImgWrap && mImg) {
+        if (info.image) {
+            mImg.src = info.image;
+            mImg.alt = productName || 'Sweet Haven Item';
+            mImgWrap.style.display = 'block';
+        } else {
+            mImgWrap.style.display = 'none';
+        }
+    }
+    const mOffer = document.getElementById('modalProductOffer');
+    if (mOffer) {
+        if (info.offer) {
+            mOffer.textContent = info.offer;
+            mOffer.style.display = 'inline-block';
+        } else {
+            mOffer.style.display = 'none';
+        }
+    }
+    const mDesc = document.getElementById('modalProductDesc');
+    if (mDesc) {
+        mDesc.textContent = info.desc
+            ? info.desc
+            : 'Tell us what treat or custom pack you would like and enter your Kenyan M-Pesa number below to order.';
+    }
+    const mUnit = document.getElementById('modalUnitPriceBadge');
+    if (mUnit) {
+        mUnit.textContent = (Number(price) > 0) ? ('KSh ' + Number(price).toLocaleString() + ' each') : 'Custom Order';
+    }
     document.getElementById('modalQuantity').value = 1;
     document.getElementById('modalPhone').value = '';
     var pIn = document.getElementById('modalPromoInput');
@@ -302,7 +350,7 @@ function openOrderModal(productName, price, flavors, meta) {
         flavorOptions.innerHTML = '';
     }
     updateTotal();
-    document.getElementById('orderModal').style.display = 'flex';
+    var om = document.getElementById('orderModal'); om.style.display = 'flex'; om.scrollTop = 0; var mc = om.querySelector('.modal-content'); if (mc) mc.scrollTop = 0; requestAnimationFrame(function(){ om.classList.add('is-open'); });
 }
 
 function selectFlavor(flavor, btn) {
@@ -312,7 +360,7 @@ function selectFlavor(flavor, btn) {
     setTimeout(() => btn.classList.remove('sparkling'), 800);
 }
 
-function closeOrderModal() { document.getElementById('orderModal').style.display = 'none'; }
+function closeOrderModal() { var om = document.getElementById('orderModal'); om.classList.remove('is-open'); om.style.display = 'none'; }
 
 function changeQty(amount) {
     quantity += amount;
@@ -918,6 +966,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!s) return;
         window.__shSettings = s;
         if (typeof applyHeroSettings === 'function') applyHeroSettings(s);
+        if (window.SweetHavenPromo && window.SweetHavenPromo.applyContactInfo) window.SweetHavenPromo.applyContactInfo(s.contactInfo);
         renderPublicDealsBanner(s);
         if (typeof renderStoreProducts === 'function') renderStoreProducts();
         if (typeof renderMerchSection === 'function') renderMerchSection();
@@ -929,3 +978,14 @@ document.addEventListener('DOMContentLoaded', function() {
     if (pi) pi.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); applyModalPromo(); } });
 });
 window.applyModalPromo = applyModalPromo;
+
+function openTermsModal() {
+    var m = document.getElementById('termsModal');
+    if (m) { m.style.display = 'flex'; requestAnimationFrame(function(){ m.classList.add('is-open'); }); }
+}
+function closeTermsModal() {
+    var m = document.getElementById('termsModal');
+    if (m) { m.classList.remove('is-open'); m.style.display = 'none'; }
+}
+window.openTermsModal = openTermsModal;
+window.closeTermsModal = closeTermsModal;

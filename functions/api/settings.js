@@ -45,6 +45,7 @@ export async function onRequestPut({ request, env, waitUntil }) {
         : prev.heroPriceBadge,
       bookingConfig: incoming.bookingConfig !== undefined ? incoming.bookingConfig : prev.bookingConfig,
       salesConfig: incoming.salesConfig !== undefined ? incoming.salesConfig : prev.salesConfig,
+      contactInfo: incoming.contactInfo !== undefined ? incoming.contactInfo : prev.contactInfo,
       updatedAt: new Date().toISOString()
     };
 

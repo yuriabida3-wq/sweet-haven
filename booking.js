@@ -148,6 +148,7 @@ function applyCloudBookingSettings(settings) {
   const dateInput = document.getElementById('bkDate');
   if (dateInput) dateInput.min = getMinBookingDateStr();
 
+  if (window.SweetHavenPromo && window.SweetHavenPromo.applyContactInfo) window.SweetHavenPromo.applyContactInfo(settings && settings.contactInfo ? settings.contactInfo : null);
   renderBookingDeals();
   renderPackagesGrid();
   renderPackageSelect();
