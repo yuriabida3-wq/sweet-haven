@@ -7,12 +7,11 @@
     <title>Sweet Haven | Book With Us</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet"></noscript>
-    <link rel="preload" as="style" href="style.css?v=20261204c">
-    <link rel="preload" as="image" href="poster.webp?v=20261204b">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="preload" as="style" href="style.css?v=20261204d">
+    <link rel="preload" as="image" href="poster.webp?v=20261204d">
     <link rel="preload" as="fetch" href="/api/settings" crossorigin>
-    <link rel="stylesheet" href="style.css?v=20261204c">
+    <link rel="stylesheet" href="style.css?v=20261204d">
     <style>
         :root {
             --plum: #6a1b9a;
@@ -21,6 +20,9 @@
             --rose-soft: #fff3f8;
         }
 
+        /* bk-font-guard */
+        body, input, select, textarea, button { font-family: 'Poppins', sans-serif; }
+        .bk-hero-title, .bk-section-title, .pkg-name, .pkg-price, .thank-you-title { font-family: 'Fredoka One', cursive; }
         /* Floating CSS Pastel Clouds (zero emojis) */
         .cloud-orbs { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
         .cloud-orb {
@@ -505,7 +507,7 @@ html, body { max-width: 100%; overflow-x: clip; }
                     </div>
                 </div>
                 <div class="bk-poster-frame">
-                    <img src="poster.webp?v=20261204c" onerror="this.onerror=null;this.src='logo3.webp';" alt="Sweet Haven Live Cotton Candy Station" fetchpriority="high" decoding="async">
+                    <img src="poster.webp?v=20261204d" onerror="this.onerror=null;this.src='logo3.webp';" alt="Sweet Haven Live Cotton Candy Station" fetchpriority="high" decoding="async">
                 </div>
             </div>
         </header>
@@ -808,9 +810,9 @@ html, body { max-width: 100%; overflow-x: clip; }
         </div>
     </div>
 
-    <script src="promo-engine.js?v=20261204c" defer></script>
-  <script src="receipt.js?v=20261204c" defer></script>
-  <script src="booking.js?v=20261204c" defer></script>
+    <script src="promo-engine.js?v=20261204d" defer></script>
+  <script src="receipt.js?v=20261204d" defer></script>
+  <script src="booking.js?v=20261204d" defer></script>
 
     
     <button type="button" id="shHamburgerBtn" class="sh-hamburger-float" onclick="toggleShDrawer(true)" aria-label="Open menu" title="Menu">
