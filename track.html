@@ -308,7 +308,17 @@ async function lookupOrder() {
         </nav>
     </aside>
     <script>
-    function toggleShDrawer(open) {
+    
+window.addEventListener('DOMContentLoaded', function() {
+    if (window.SweetHavenPromo) {
+        window.SweetHavenPromo.loadSettings(function(s) {
+            if (s && s.contactInfo && window.SweetHavenPromo.applyContactInfo) {
+                window.SweetHavenPromo.applyContactInfo(s.contactInfo);
+            }
+        });
+    }
+});
+function toggleShDrawer(open) {
         var d = document.getElementById('shDrawer');
         var b = document.getElementById('shDrawerBackdrop');
         if (!d || !b) return;
