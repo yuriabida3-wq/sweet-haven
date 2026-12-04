@@ -10,14 +10,9 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <nav class="navbar owner-nav">
-        <div class="nav-logo" style="color: #fff;">Sweet Haven Admin 🛡️</div>
-        <div class="nav-links" style="display:flex; gap:12px; align-items:center;">
-            <a href="index.html" style="color:#fff; text-decoration:none; font-size:0.9rem;">Storefront</a>
-            <a href="booking.html" style="color:#fff; text-decoration:none; font-size:0.9rem;">Booking Page</a>
-            <a href="#" id="logoutBtn" onclick="logoutOwner()" class="nav-order-btn" style="background: #e53935; display:none;">Logout</a>
-        </div>
-    </nav>
+    <button type="button" id="adminHamburgerBtn" class="sh-hamburger-float" onclick="toggleAdminDrawer(true)" aria-label="Open Admin Menu" title="Controls">
+        <span></span><span></span><span></span>
+    </button>
 
     <div id="ownerLoginBox" class="owner-container">
         <div class="login-card">

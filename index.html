@@ -17,19 +17,11 @@
 
     <div class="candy-bg" id="candyBg"></div>
 
-    <div id="publicSite">
-        <nav class="navbar">
-            <div class="nav-logo">Sweet Haven 🍭</div>
-            <div class="nav-links">
-                <a href="#products">Menu</a>
-                <a href="#merch">Merch</a>
-                <a href="booking.html">Book with us</a>
-                <a href="#hall-of-fame" onclick="if(window.unlockHallOfFame) unlockHallOfFame()">Hall of Fame</a>
-                <a href="#why-us">Why Us</a>
-                <a href="#products" class="nav-order-btn">Order Now</a>
-            </div>
-        </nav>
+    <button type="button" id="shHamburgerBtn" class="sh-hamburger-float" onclick="toggleShDrawer(true)" aria-label="Open menu" title="Menu">
+        <span></span><span></span><span></span>
+    </button>
 
+    <div id="publicSite">
         <header class="hero">
             <div class="hero-content">
                 <img src="logo3.webp" onerror="this.onerror=null;this.src='logo3.png'" alt="Sweet Haven Logo" width="180" height="180" fetchpriority="high" decoding="async" class="main-logo">
