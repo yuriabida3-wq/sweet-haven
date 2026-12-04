@@ -2,6 +2,14 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/api/*
+  Cache-Control: no-store
 
 /logo3.webp
   Cache-Control: public, max-age=31536000, immutable
@@ -9,5 +17,17 @@
 /logo3.png
   Cache-Control: public, max-age=31536000, immutable
 
-/*.html
-  Cache-Control: public, max-age=0, must-revalidate
+/poster.webp
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/style.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/script.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/booking.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/receipt.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400

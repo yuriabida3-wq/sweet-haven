@@ -4,6 +4,12 @@ export async function onRequestPost(context) {
     const { request, env } = context;
     if (!env.DB) return json({ error: 'Database binding (DB) not configured.' }, 503);
 
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const rlKey = 'rl:ord:' + ip;
+    const rlCount = Number(await env.DB.get(rlKey)) || 0;
+    if (rlCount >= 20) return json({ error: 'Too many orders submitted recently. Please wait a few minutes.' }, 429);
+    await env.DB.put(rlKey, String(rlCount + 1), { expirationTtl: 300 });
+
     let body;
     try { body = await request.json(); } catch (_) { return json({ error: 'Invalid JSON body.' }, 400); }
 

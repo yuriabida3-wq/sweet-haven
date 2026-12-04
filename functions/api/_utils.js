@@ -103,6 +103,7 @@ export async function deductStockOnce(env, record) {
       const qty = Math.max(1, parseInt(record.qty, 10) || 1);
       list[idx].stock = Math.max(0, curr - qty);
       await env.DB.put(key, JSON.stringify(list));
+      try { const base = record.kind === 'merch' ? '/api/merch' : '/api/products'; await caches.default.delete('https://sweet-haven.local' + base); } catch (_) {}
     }
     record.stockDeducted = true;
   } catch (_) {}

@@ -164,7 +164,7 @@ async function lookupOrder() {
     msgEl.innerText = '';
     if (window.SweetHavenReceipt) { window.SweetHavenReceipt.save(rec); }
         const isBooking = rec.kind === 'booking';
-    const step = (rec.status === 'Completed') ? 3 : ((rec.status === 'Confirmed' || rec.status === 'Deposit Paid') ? 2 : 1);
+    const step = (rec.status === 'Completed') ? 3 : (((rec.status === 'Confirmed' || rec.status === 'Paid') || rec.status === 'Deposit Paid') ? 2 : 1);
     const labels = isBooking
         ? ['Booking Received', '50% Deposit Paid', 'Event Completed']
         : ['Order Received', 'Confirmed', 'Completed'];
@@ -191,6 +191,7 @@ async function lookupOrder() {
             ${rec.eventDate ? `<div class="receipt-row"><span>Event Date</span><strong>${escapeHtml(rec.eventDate)}</strong></div>` : ''}
             ${rec.type ? `<div class="receipt-row"><span>${isBooking ? 'Zone' : 'Order Type'}</span><strong>${escapeHtml(rec.type)}</strong></div>` : ''}
             ${rec.destination ? `<div class="receipt-row"><span>${isBooking ? 'Venue' : 'Destination'}</span><strong>${escapeHtml(rec.destination)}</strong></div>` : ''}
+            ${rec.mpesaReceipt ? `<div class="receipt-row"><span>M-Pesa Receipt</span><strong style="color:#166534;">${escapeHtml(rec.mpesaReceipt)}</strong></div>` : ''}
             <div class="receipt-row"><span>Total</span><strong>KSh ${(Number(rec.total) || 0).toLocaleString()}</strong></div>
             ${isBooking ? `<div class="receipt-row"><span>50% Deposit</span><strong>KSh ${(Number(rec.deposit) || 0).toLocaleString()}</strong></div>` : ''}
             ${isBooking ? `<div class="receipt-row"><span>Balance on Day</span><strong>KSh ${(Number(rec.balance) || 0).toLocaleString()}</strong></div>` : ''}

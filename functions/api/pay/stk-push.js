@@ -28,6 +28,12 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'PayHero credentials not configured on server yet.' }, 503);
   }
 
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const rlKey = 'rl:stk:' + ip;
+  const rlCount = Number(await env.DB.get(rlKey)) || 0;
+  if (rlCount >= 10) return json({ error: 'Too many payment requests. Please wait a few minutes.' }, 429);
+  await env.DB.put(rlKey, String(rlCount + 1), { expirationTtl: 300 });
+
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: 'Invalid JSON.' }, 400); }
 

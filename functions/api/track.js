@@ -28,6 +28,8 @@ export async function onRequestGet(context) {
             total: r.total || 0,
             deposit: r.deposit || 0,
             balance: r.balance || 0,
+            mpesaReceipt: r.mpesaReceipt || '',
+            presetLabel: r.presetLabel || '',
             status: r.status,
             date: r.date,
             createdAt: r.createdAt,

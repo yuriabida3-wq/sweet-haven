@@ -30,7 +30,7 @@ export async function onRequestPost(context) {
     await env.DB.delete(rlKey);
     const token = await signToken({ role: 'owner', exp: Date.now() + 8 * 60 * 60 * 1000 }, env.SESSION_SECRET);
     const isHttps = new URL(request.url).protocol === 'https:';
-    const cookie = 'sh_session=' + encodeURIComponent(token) + '; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=28800' + (isHttps ? '; Secure' : '');
+    const cookie = 'sh_session=' + encodeURIComponent(token) + '; HttpOnly; SameSite=Strict; Path=/api; Max-Age=28800' + (isHttps ? '; Secure' : '');
 
     return json({ ok: true }, 200, { 'Set-Cookie': cookie });
 }

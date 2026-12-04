@@ -6,23 +6,35 @@ function sanitizeHofImage(url) {
   return '';
 }
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ request, env, waitUntil }) {
   try {
+    const cache = caches.default;
+    const cacheKey = new Request(new URL('/api/hall-of-fame', request.url).toString(), { method: 'GET' });
+    const cached = await cache.match(cacheKey);
+    if (cached) return cached;
+
     if (!env.DB) return json({ entries: [] });
     const entries = await env.DB.get('hof:list', 'json');
-    return json({ entries: Array.isArray(entries) ? entries : [] });
+    const resp = new Response(JSON.stringify({ entries: Array.isArray(entries) ? entries : [] }), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'public, max-age=30, s-maxage=300, stale-while-revalidate=600'
+      }
+    });
+    if (waitUntil) waitUntil(cache.put(cacheKey, resp.clone()));
+    return resp;
   } catch (_) {
     return json({ entries: [] });
   }
 }
 
-export async function onRequestPut({ request, env }) {
+export async function onRequestPut({ request, env, waitUntil }) {
   if (!sameOriginOk(request)) return json({ error: 'Forbidden origin' }, 403);
   if (!env.DB) return json({ error: 'KV DB not bound' }, 503);
 
   const secret = env.SESSION_SECRET || env.ADMIN_PASSWORD;
-  const token = getCookie(request, 'sh_session');
-  const session = await verifyToken(token, secret);
+  const session = await verifyToken(getCookie(request, 'sh_session'), secret);
   if (!session) return json({ error: 'Unauthorized' }, 401);
 
   let body;
@@ -39,10 +51,11 @@ export async function onRequestPut({ request, env }) {
   })).filter(e => e.name && e.description);
 
   const serialized = JSON.stringify(clean);
-  if (new Blob([serialized]).size > 24 * 1024 * 1024) {
-    return json({ error: 'Payload exceeds 24 MB limit' }, 413);
-  }
+  if (new Blob([serialized]).size > 24 * 1024 * 1024) return json({ error: 'Payload exceeds 24 MB limit' }, 413);
 
   await env.DB.put('hof:list', serialized);
+  const cacheKey = new Request(new URL('/api/hall-of-fame', request.url).toString(), { method: 'GET' });
+  if (waitUntil) waitUntil(caches.default.delete(cacheKey));
+  else await caches.default.delete(cacheKey);
   return json({ ok: true, count: clean.length });
 }
