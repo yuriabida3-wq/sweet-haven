@@ -8,10 +8,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="preload" as="style" href="style.css?v=20261204h">
-    <link rel="preload" as="image" href="poster.webp?v=20261204h">
+    <link rel="preload" as="style" href="style.css?v=20261205a">
+    <link rel="preload" as="image" href="poster.webp?v=20261205a">
     <link rel="preload" as="fetch" href="/api/settings" crossorigin>
-    <link rel="stylesheet" href="style.css?v=20261204h">
+    <link rel="stylesheet" href="style.css?v=20261205a">
     <style>
         :root {
             --plum: #6a1b9a;
@@ -568,7 +568,7 @@ html, body { max-width: 100%; overflow-x: clip; }
                     </div>
                 </div>
                 <div class="bk-poster-frame">
-                    <img src="poster.webp?v=20261204h" onerror="this.onerror=null;this.src='logo3.webp';" alt="Sweet Haven Live Cotton Candy Station" fetchpriority="high" decoding="async">
+                    <img src="poster.webp?v=20261205a" onerror="this.onerror=null;this.src='logo3.webp';" alt="Sweet Haven Live Cotton Candy Station" fetchpriority="high" decoding="async">
                 </div>
             </div>
         </header>
@@ -894,11 +894,12 @@ html, body { max-width: 100%; overflow-x: clip; }
 <!-- THANK YOU MODAL -->
     <div id="thankYouModal" class="modal-overlay">
         <div class="thank-you-card">
-            <h2 class="thank-you-title">Booking Ready</h2>
-            <p class="thank-you-msg">Your booking & deposit receipt are ready below.</p>
-            <p class="thank-you-sub">A <span id="tyDepositPct">50</span>% deposit secures your date; balance is due on event day.</p>
+            <div class="sh-verified-badge"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> M-PESA DEPOSIT VERIFIED</div>
+            <h2 class="thank-you-title">Booking Confirmed</h2>
+            <p class="thank-you-msg">Your event date is officially reserved.</p>
+            <p class="thank-you-sub">Your <span id="tyDepositPct">50</span>% deposit is verified; balance is due on event day.</p>
             <div class="thank-you-summary" id="thankYouSummary"></div>
-            <button type="button" onclick="closeThankYou()" class="btn btn-outline" style="width: 100%; margin-top: 10px; border-color: #ddd; color: #888;">Close</button>
+            <button type="button" onclick="closeThankYou()" class="btn btn-outline" style="width: 100%; margin-top: 10px; border-color: #f48fb1; color: #ad1457;">Close</button>
         </div>
     </div>
 
@@ -908,51 +909,66 @@ html, body { max-width: 100%; overflow-x: clip; }
         <div class="celebration-center">
             <div class="celebration-ring"></div>
             <div class="celebration-check">&#10003;</div>
-            <h2 class="celebration-title">Booking Prepared</h2>
-            <p class="celebration-subtitle">Sweet moments and fluffy clouds await</p>
+            <h2 class="celebration-title">Deposit Verified</h2>
+            <p class="celebration-subtitle">Sweet moments and fluffy clouds await your celebration</p>
             <div class="celebration-progress"><div class="celebration-progress-fill"></div></div>
-            <p class="celebration-note">Preparing WhatsApp summary...</p>
+            <p class="celebration-note">Unlocking your booking receipt &amp; tracking link...</p>
         </div>
     </div>
 
     
-    <div id="mpesaWaitModal" class="mpesa-wait-overlay" role="dialog" aria-modal="true" aria-label="Waiting for M-Pesa PIN">
+    <div id="mpesaWaitModal" class="mpesa-wait-overlay" role="dialog" aria-modal="true" aria-label="M-Pesa Express Checkout">
         <div class="mpesa-wait-card">
             <div class="mpesa-fintech-top">
                 <span class="mpesa-express-badge"><span class="mpesa-live-dot"></span>M-PESA EXPRESS</span>
                 <span class="mpesa-brand-chip">Sweet Haven Checkout</span>
             </div>
-            <div class="mpesa-radar">
-                <div class="mpesa-radar-ring"></div>
-                <div class="mpesa-radar-ring r2"></div>
-                <div class="mpesa-phone-core" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M17 1H7c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm0 18H7V5h10v14z"/></svg>
+            <div id="mpesaActiveView">
+                <div class="mpesa-radar">
+                    <div class="mpesa-radar-ring"></div>
+                    <div class="mpesa-radar-ring r2"></div>
+                    <div class="mpesa-phone-core" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M17 1H7c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm0 18H7V5h10v14z"/></svg>
+                    </div>
+                </div>
+                <h3 class="mpesa-wait-title" id="mpesaWaitTitle">Waiting for M-Pesa PIN</h3>
+                <p class="mpesa-wait-msg" id="mpesaWaitMsg">Please check your phone and enter your M-Pesa PIN to pay your booking deposit.</p>
+                <div class="mpesa-wait-pill" id="mpesaWaitAmount">KSh 0</div>
+                <div class="mpesa-step-rail" aria-hidden="true">
+                    <div class="mpesa-step is-done" id="mpesaStep1"><span>1</span>Sent</div>
+                    <div class="mpesa-step-line"></div>
+                    <div class="mpesa-step is-active" id="mpesaStep2"><span>2</span>Enter PIN</div>
+                    <div class="mpesa-step-line"></div>
+                    <div class="mpesa-step" id="mpesaStep3"><span>3</span>Verified</div>
+                </div>
+                <div class="mpesa-dots" id="mpesaWaitDots"><span></span><span></span><span></span></div>
+                <div class="mpesa-wait-tip">Auto-checking M-Pesa confirmation every 3 seconds. Keep this window open until verified.</div>
+                <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
+                    <button type="button" id="mpesaWaitCheckBtn" class="btn btn-primary" style="width:100%;">I Have Entered My PIN - Verify Status</button>
+                    <button type="button" id="mpesaWaitCancelBtn" class="sh-pay-cancel-link">Cancel Payment</button>
                 </div>
             </div>
-            <h3 class="mpesa-wait-title" id="mpesaWaitTitle">Waiting for M-Pesa PIN</h3>
-            <p class="mpesa-wait-msg" id="mpesaWaitMsg">Please check your phone and enter your M-Pesa PIN to complete your deposit.</p>
-            <div class="mpesa-wait-pill" id="mpesaWaitAmount">KSh 0</div>
-            <div class="mpesa-step-rail" aria-hidden="true">
-                <div class="mpesa-step is-done"><span>1</span>Request Sent</div>
-                <div class="mpesa-step-line"></div>
-                <div class="mpesa-step is-active"><span>2</span>Enter PIN</div>
-                <div class="mpesa-step-line"></div>
-                <div class="mpesa-step"><span>3</span>Confirmed</div>
-            </div>
-            <div class="mpesa-dots" id="mpesaWaitDots"><span></span><span></span><span></span></div>
-            <div class="mpesa-wait-tip">Auto-checking confirmation every 3 seconds. Keep this window open until completed.</div>
-            <div id="mpesaWaitError" style="display:none;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:12px;padding:10px;font-size:0.82rem;margin-top:12px;"></div>
-            <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
-                <button type="button" id="mpesaWaitCheckBtn" class="btn btn-primary" style="width:100%;">I Have Entered My PIN - Check Status</button>
-                <button type="button" id="mpesaWaitRetryBtn" class="btn" style="width:100%;display:none;background:#fce4ec;color:#ad1457;">Retry M-Pesa Prompt</button>
-                <button type="button" id="mpesaWaitReceiptBtn" class="btn btn-outline" style="width:100%;border-color:#f48fb1;color:#ad1457;">View Receipt &amp; Tracking Link</button>
+            <div id="mpesaErrorView" class="sh-error-view" style="display:none;">
+                <span id="mpesaErrBadge" class="sh-err-badge tone-rose">PAYMENT NOTICE</span>
+                <div id="mpesaErrIcon" class="sh-err-icon-wrap tone-rose" aria-hidden="true"></div>
+                <h3 id="mpesaErrTitle" class="sh-err-title">Payment Not Completed</h3>
+                <p id="mpesaErrDesc" class="sh-err-desc"></p>
+                <div id="mpesaErrPhoneWrap" class="sh-err-phone-box" style="display:none;">
+                    <label for="mpesaErrPhoneInput">M-Pesa Phone Number (07XX or 01XX)</label>
+                    <input type="tel" id="mpesaErrPhoneInput" placeholder="e.g. 0712345678" autocomplete="tel">
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+                    <button type="button" id="mpesaErrPrimaryBtn" class="btn btn-primary" style="width:100%;">Retry M-Pesa Prompt</button>
+                    <button type="button" id="mpesaErrSecondaryBtn" class="btn btn-outline" style="width:100%;border-color:#d81b60;color:#ad1457;display:none;"></button>
+                    <button type="button" id="mpesaErrCloseBtn" class="sh-pay-cancel-link">Return to Checkout</button>
+                </div>
             </div>
         </div>
     </div>
 
-<script src="promo-engine.js?v=20261204h" defer></script>
-  <script src="receipt.js?v=20261204h" defer></script>
-  <script src="booking.js?v=20261204h" defer></script>
+<script src="promo-engine.js?v=20261205a" defer></script>
+  <script src="receipt.js?v=20261205a" defer></script>
+  <script src="booking.js?v=20261205a" defer></script>
 
     
     <button type="button" id="shHamburgerBtn" class="sh-hamburger-float" onclick="toggleShDrawer(true)" aria-label="Open menu" title="Menu">

@@ -8,9 +8,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="preload" as="style" href="style.css?v=20261204h">
+    <link rel="preload" as="style" href="style.css?v=20261205a">
     <link rel="preload" as="image" href="logo3.webp">
-    <link rel="stylesheet" href="style.css?v=20261204h">
+    <link rel="stylesheet" href="style.css?v=20261205a">
     <style>
         .track-hero {
             background: linear-gradient(135deg, #ff80ab 0%, #d81b60 100%);
@@ -171,8 +171,8 @@ html, body { max-width: 100%; overflow-x: clip; }
             </div>
         </footer>
 
-<script src="promo-engine.js?v=20261204h" defer></script>
-    <script src="receipt.js?v=20261204h" defer></script>
+<script src="promo-engine.js?v=20261205a" defer></script>
+    <script src="receipt.js?v=20261205a" defer></script>
 <script>
 function escapeHtml(s) {
     return String(s == null ? '' : s)
@@ -188,60 +188,120 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+function renderTrackScenarioError(code, customMsg, refId) {
+    const msgEl = document.getElementById('trackMsg');
+    if (!msgEl) return;
+    const safeId = escapeHtml(refId || '');
+    let badge = 'LOOKUP NOTICE';
+    let tone = 'rose';
+    let title = 'Unable to Load Record';
+    let body = escapeHtml(customMsg || 'Could not locate that order right now.');
+    let actions = '<a href="index.html#products" class="btn btn-primary" style="text-decoration:none;">Browse Sweet Haven Menu</a>';
+
+    if (code === 'PAYMENT_UNVERIFIED') {
+        badge = 'PAYMENT NOT VERIFIED';
+        tone = 'amber';
+        title = 'M-Pesa Payment Pending';
+        body = 'Reference <strong>' + safeId + '</strong> has not completed M-Pesa verification yet. Tracking and official receipts unlock automatically once your M-Pesa payment succeeds.';
+        actions = '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">'
+            + '<a href="index.html#products" class="btn btn-primary" style="text-decoration:none;">New Order</a>'
+            + '<a href="booking.html" class="btn btn-outline" style="text-decoration:none;">Book Station</a></div>';
+    } else if (code === 'ORDER_NOT_FOUND') {
+        badge = 'REFERENCE NOT FOUND';
+        tone = 'plum';
+        title = 'Reference Not Found';
+        body = 'No verified order or booking matches <strong>' + safeId + '</strong>. Check your M-Pesa confirmation receipt ID (starts with SH-, SHM-, or SHB-).';
+        actions = '<button type="button" onclick="document.getElementById(\'trackInput\').focus()" class="btn btn-primary">Check Reference Code</button>';
+    } else if (code === 'INVALID_ID') {
+        badge = 'INVALID FORMAT';
+        tone = 'rose';
+        title = 'Enter a Valid Reference';
+        body = 'Enter the Order or Booking code shown on your verified receipt (for example: SH-1234 or SHB-5678).';
+    } else if (code === 'NETWORK_ERROR') {
+        badge = 'CONNECTION ISSUE';
+        tone = 'plum';
+        title = 'Could Not Reach Server';
+        body = 'Check your internet connection and tap Retry Lookup below.';
+        actions = '<button type="button" onclick="lookupOrder()" class="btn btn-primary">Retry Lookup</button>';
+    }
+
+    msgEl.innerHTML = '<div class="sh-track-error-card">'
+        + '<span class="sh-err-badge tone-' + tone + '">' + badge + '</span>'
+        + '<h4>' + title + '</h4>'
+        + '<p>' + body + '</p>'
+        + actions + '</div>';
+}
+
 async function lookupOrder() {
     const id = document.getElementById('trackInput').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
     const msgEl = document.getElementById('trackMsg');
     const resEl = document.getElementById('trackResult');
-    if (!id) return;
-
-    msgEl.innerText = 'Checking status...';
-    resEl.style.display = 'none';
-
-    let rec = null;
-    try {
-        const res = await fetch('/api/track?id=' + encodeURIComponent(id));
-        const ct = res.headers.get('content-type') || '';
-        if (res.ok && ct.includes('application/json')) {
-            const data = await res.json();
-            if (data.ok && data.record) rec = data.record;
-        }
-    } catch (_) {}
-
-    // Fallback to device localStorage when testing locally
-    if (!rec) {
-        const orders = JSON.parse(localStorage.getItem('sweetHavenOrders')) || [];
-        const bookings = JSON.parse(localStorage.getItem('sweetHavenBookings')) || [];
-        const found = orders.find(o => String(o.id).toUpperCase() === id) || bookings.find(b => String(b.id).toUpperCase() === id);
-        if (found) {
-            rec = {
-                id: found.id,
-                kind: found.pkg ? 'booking' : 'order',
-                item: found.item || found.pkg,
-                flavor: found.flavor || found.flavors || '',
-                qty: found.qty || found.guests || 1,
-                type: found.type || found.zone || '',
-                destination: found.destination || found.venue || '',
-                eventDate: found.eventDate || '',
-                total: found.total || 0,
-                discountAmount: found.discountAmount || 0,
-                discountLabel: found.discountLabel || '',
-                depositPercent: found.depositPercent || 50,
-                deposit: found.deposit || 0,
-                balance: found.balance || 0,
-                status: found.status || 'Pending',
-                date: found.date || found.createdAt || ''
-            };
-        }
-    }
-
-    if (!rec) {
-        msgEl.innerText = 'No order or booking found for ID "' + id + '". Check your receipt ID and try again.';
+    if (!id) {
+        renderTrackScenarioError('INVALID_ID', '', '');
         return;
     }
 
-    msgEl.innerText = '';
+    msgEl.innerText = 'Checking verified payment status...';
+    resEl.style.display = 'none';
+
+    let rec = null;
+    let apiErrCode = '';
+    let apiErrMsg = '';
+    try {
+        const res = await fetch('/api/track?id=' + encodeURIComponent(id), { cache: 'no-store' });
+        const ct = res.headers.get('content-type') || '';
+        const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : {};
+        if (res.ok && data.ok && data.record) {
+            rec = data.record;
+        } else if (!res.ok) {
+            apiErrCode = data.errorCode || (res.status === 402 ? 'PAYMENT_UNVERIFIED' : (res.status === 404 ? 'ORDER_NOT_FOUND' : ''));
+            apiErrMsg = data.error || '';
+        }
+    } catch (_) {
+        apiErrCode = 'NETWORK_ERROR';
+    }
+
+    if (!rec && apiErrCode !== 'PAYMENT_UNVERIFIED') {
+        const orders = JSON.parse(localStorage.getItem('sweetHavenOrders') || '[]');
+        const bookings = JSON.parse(localStorage.getItem('sweetHavenBookings') || '[]');
+        const found = orders.find(o => String(o.id).toUpperCase() === id) || bookings.find(b => String(b.id).toUpperCase() === id);
+        if (found) {
+            const localVerified = Boolean(found.paymentVerified) || ['Paid', 'Deposit Paid', 'Confirmed', 'Completed'].includes(found.status);
+            if (localVerified) {
+                rec = {
+                    id: found.id,
+                    kind: found.pkg ? 'booking' : 'order',
+                    item: found.item || found.pkg,
+                    flavor: found.flavor || found.flavors || '',
+                    qty: found.qty || found.guests || 1,
+                    type: found.type || found.zone || '',
+                    destination: found.destination || found.venue || '',
+                    eventDate: found.eventDate || '',
+                    total: found.total || 0,
+                    discountAmount: found.discountAmount || 0,
+                    discountLabel: found.discountLabel || '',
+                    depositPercent: found.depositPercent || 50,
+                    deposit: found.deposit || 0,
+                    balance: found.balance || 0,
+                    mpesaReceipt: found.mpesaReceipt || '',
+                    status: found.status,
+                    paymentVerified: true,
+                    date: found.date || found.createdAt || ''
+                };
+            } else {
+                apiErrCode = 'PAYMENT_UNVERIFIED';
+            }
+        }
+    }
+
+    if (!rec) {
+        renderTrackScenarioError(apiErrCode || 'ORDER_NOT_FOUND', apiErrMsg, id);
+        return;
+    }
+
+    msgEl.innerHTML = '';
     if (window.SweetHavenReceipt) { window.SweetHavenReceipt.save(rec); }
-        const isBooking = rec.kind === 'booking';
+    const isBooking = rec.kind === 'booking';
     const step = (rec.status === 'Completed') ? 3 : (((rec.status === 'Confirmed' || rec.status === 'Paid') || rec.status === 'Deposit Paid') ? 2 : 1);
     const labels = isBooking
         ? ['Booking Received', ((rec.depositPercent || 50) + '% Deposit Paid'), 'Event Completed']

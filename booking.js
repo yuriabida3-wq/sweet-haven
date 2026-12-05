@@ -389,22 +389,26 @@ function playCelebration() {
   }
   if (box) {
     box.innerHTML = '';
-    const colors = ['#ff4081', '#ff80ab', '#ffd600', '#0ea5e9', '#a855f7'];
-    for (let i = 0; i < 28; i++) {
+    const colors = ['#ff4081', '#ff80ab', '#ffd54f', '#38bdf8', '#a855f7'];
+    for (let i = 0; i < 42; i++) {
       const sp = document.createElement('span');
       sp.className = 'confetti-piece';
       sp.style.left = Math.round(Math.random() * 100) + '%';
+      sp.style.width = (8 + Math.round(Math.random() * 7)) + 'px';
+      sp.style.height = (10 + Math.round(Math.random() * 10)) + 'px';
+      sp.style.borderRadius = (i % 2 === 0) ? '50%' : '3px';
       sp.style.background = colors[i % colors.length];
-      sp.style.animationDelay = (Math.random() * 0.6).toFixed(2) + 's';
+      sp.style.animationDelay = (Math.random() * 0.9).toFixed(2) + 's';
+      sp.style.animationDuration = (2 + Math.random() * 1.2).toFixed(2) + 's';
       box.appendChild(sp);
     }
   }
-  cel.classList.add('open');
+  cel.classList.add('active');
   setTimeout(function () {
-    cel.classList.remove('open');
+    cel.classList.remove('active');
     const ty = document.getElementById('thankYouModal');
     if (ty) ty.style.display = 'flex';
-  }, 1900);
+  }, 2400);
 }
 
 function closeThankYou() {
@@ -460,7 +464,8 @@ async function submitBooking() {
     total: q.total,
     deposit: q.deposit,
     balance: q.balance,
-    status: 'Pending Deposit',
+    paymentVerified: false,
+    status: 'Awaiting Payment',
     date: new Date().toLocaleString()
   };
 
@@ -475,179 +480,104 @@ async function submitBooking() {
       alert(srv.error || 'Could not submit booking. Please check your details.');
       return;
     }
+    if (srv.id) record.id = srv.id;
     if (typeof srv.total === 'number') record.total = srv.total;
     if (typeof srv.deposit === 'number') record.deposit = srv.deposit;
     if (typeof srv.balance === 'number') record.balance = srv.balance;
     if (typeof srv.discountAmount === 'number') record.discountAmount = srv.discountAmount;
     if (srv.discountLabel) record.discountLabel = srv.discountLabel;
-  } catch (_) {}
-
-  try {
-    const bookings = JSON.parse(localStorage.getItem('sweetHavenBookings')) || [];
-    bookings.push(record);
-    localStorage.setItem('sweetHavenBookings', JSON.stringify(bookings));
-  } catch (_) {}
-
-  const trackUrl = window.location.origin + '/track.html?id=' + encodeURIComponent(bookingId);
-  const msg = [
-    '*SWEET HAVEN EVENT RECEIPT*',
-    '----------------------------',
-    '*Booking ID:* ' + bookingId,
-    '*Client:* ' + name,
-    '*Phone:* ' + phone,
-    '*Package:* ' + pkg.name + ' (Up to ' + pkg.limit + ' guests, ' + pkg.hours + ')',
-    '*Guests:* ' + q.guests + (q.extraGuests ? ' (+' + q.extraGuests + ' extra)' : ''),
-    '*Event Date:* ' + eventDate,
-    '*Celebration:* ' + record.eventType,
-    '*Zone:* ' + zone,
-    '*Venue:* ' + venue,
-    '*Flavours:* ' + selectedFlavors.join(', '),
-    '*Colours:* ' + colors,
-    '*Themed Labels:* ' + (q.labelsOn ? ('Yes (+KSh ' + LABEL_ADDON_PRICE + ')') : 'No'),
-    record.discountAmount > 0 ? ('*Discount:* -KSh ' + record.discountAmount + ' (' + record.discountLabel + ')') : '',
-    '----------------------------',
-    '*Total:* KSh ' + record.total,
-    '*' + record.depositPercent + '% Deposit:* KSh ' + record.deposit,
-    '*Balance on Day:* KSh ' + record.balance,
-    '*Track Booking:* ' + trackUrl
-  ].filter(Boolean).join('\n');
-
-  currentBookingWhatsApp = 'https://wa.me/254740503058?text=' + encodeURIComponent(msg);
+  } catch (_) {
+    alert('Network error connecting to Sweet Haven booking checkout. Please try again.');
+    return;
+  }
 
   const enriched = Object.assign({}, record, {
     packagePrice: pkg.price,
     extraGuestsCost: q.extraGuests * EXTRA_GUEST_PRICE,
     labelsCost: q.labelsOn ? LABEL_ADDON_PRICE : 0
   });
-  if (window.SweetHavenReceipt) window.SweetHavenReceipt.save(enriched);
 
-  const discRowHtml = record.discountAmount > 0
-    ? ('<strong style="color:#15803d;">Discount:</strong> -KSh ' + Number(record.discountAmount).toLocaleString() + ' (' + escapeHtml(record.discountLabel) + ')<br>')
-    : '';
+  startBookingMpesaWaiting(record.id, phone, record.deposit, enriched);
+}
 
-  document.getElementById('thankYouSummary').innerHTML =
-    '<div style="text-align:center;margin-bottom:8px;"><img src="logo3.webp" onerror="this.onerror=null;this.src=\'logo3.png\'" alt="Sweet Haven" style="width:46px;height:46px;border-radius:50%;object-fit:cover;"><div style="font-weight:700;color:#d81b60;">Sweet Haven Booking Receipt</div></div>'
-    + '<div style="text-align:left;font-size:0.85rem;line-height:1.55;">'
-    + '<strong>Booking ID:</strong> ' + escapeHtml(bookingId) + '<br>'
-    + '<strong>Client:</strong> ' + escapeHtml(name) + ' (' + escapeHtml(phone) + ')<br>'
-    + '<strong>Package:</strong> ' + escapeHtml(pkg.name) + ' (' + q.guests + ' guests)<br>'
-    + '<strong>Event Date:</strong> ' + escapeHtml(eventDate) + '<br>'
-    + '<strong>Venue:</strong> ' + escapeHtml(venue) + '<br>'
-    + discRowHtml
-    + '<strong>Total:</strong> KSh ' + Number(record.total).toLocaleString() + '<br>'
-    + '<strong>' + record.depositPercent + '% Deposit:</strong> KSh ' + Number(record.deposit).toLocaleString() + ' | <strong>Balance:</strong> KSh ' + Number(record.balance).toLocaleString() + '</div>'
+function renderVerifiedBookingSummary(finalRecord) {
+  const bookingId = finalRecord.id;
+  const trackUrl = window.location.origin + '/track.html?id=' + encodeURIComponent(bookingId);
+  const waNum = (window.SweetHavenPromo && window.SweetHavenPromo.getContactInfo)
+    ? (window.SweetHavenPromo.getContactInfo().whatsappNumber || '254740503058')
+    : '254740503058';
+
+  const msg = [
+    '*SWEET HAVEN VERIFIED EVENT BOOKING*',
+    '*Booking ID:* ' + bookingId,
+    finalRecord.mpesaReceipt ? ('*M-Pesa Receipt:* ' + finalRecord.mpesaReceipt) : '',
+    '*Client:* ' + finalRecord.name,
+    '*Package:* ' + finalRecord.pkg + ' (' + finalRecord.guests + ' guests, ' + finalRecord.hours + ')',
+    '*Event Date:* ' + finalRecord.eventDate,
+    '*Venue:* ' + finalRecord.venue,
+    '*' + finalRecord.depositPercent + '% Deposit Paid:* KSh ' + Number(finalRecord.deposit || 0).toLocaleString(),
+    '*Balance on Event Day:* KSh ' + Number(finalRecord.balance || 0).toLocaleString(),
+    '*Track Booking:* ' + trackUrl
+  ].filter(Boolean).join('\n');
+
+  currentBookingWhatsApp = 'https://wa.me/' + String(waNum).replace(/\D/g, '') + '?text=' + encodeURIComponent(msg);
+
+  const tyPct = document.getElementById('tyDepositPct');
+  if (tyPct) tyPct.textContent = String(finalRecord.depositPercent || 50);
+
+  const summaryEl = document.getElementById('thankYouSummary');
+  if (!summaryEl) return;
+
+  summaryEl.innerHTML =
+    '<div class="sh-ty-receipt-box">'
+    + '<div class="sh-ty-row"><span>Booking Ref</span><strong>' + escapeHtml(bookingId) + '</strong></div>'
+    + (finalRecord.mpesaReceipt ? '<div class="sh-ty-row"><span>M-Pesa Ref</span><strong>' + escapeHtml(finalRecord.mpesaReceipt) + '</strong></div>' : '')
+    + '<div class="sh-ty-row"><span>Package</span><strong>' + escapeHtml(finalRecord.pkg) + ' (' + finalRecord.guests + ' guests)</strong></div>'
+    + '<div class="sh-ty-row"><span>Event Date</span><strong>' + escapeHtml(finalRecord.eventDate) + '</strong></div>'
+    + '<div class="sh-ty-row"><span>Deposit Paid (' + finalRecord.depositPercent + '%)</span><strong>KSh ' + Number(finalRecord.deposit || 0).toLocaleString() + '</strong></div>'
+    + '<div class="sh-ty-row"><span>Event Day Balance</span><strong>KSh ' + Number(finalRecord.balance || 0).toLocaleString() + '</strong></div>'
+    + '</div>'
+    + '<div class="sh-ty-actions">'
+    + '<button type="button" class="sh-ty-dl-btn" data-download-pdf="' + escapeHtml(bookingId) + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download Official PDF Receipt</button>'
     + '<div class="track-share-box">'
-    + '<div class="track-share-head"><span class="track-share-dot"></span><span>Sweet Haven Live Tracking</span></div>'
-    + '<div class="track-share-sub">Copy &amp; save your link to check status anytime:</div>'
+    + '<div class="track-share-head"><span class="track-share-dot"></span><span>Live Tracking Link</span></div>'
     + '<div class="track-share-row">'
     + '<input type="text" class="track-url-input" value="' + escapeHtml(trackUrl) + '" readonly aria-label="Tracking link">'
-    + '<button type="button" class="btn-copy-track" data-copy-track="' + escapeHtml(trackUrl) + '">Copy Link</button>'
-    + '</div></div>'
-    + '<a href="track.html?id=' + encodeURIComponent(bookingId) + '" class="btn btn-primary" style="display:block;margin-top:12px;text-decoration:none;text-align:center;">Track Your Booking Live</a>'
-    + '<button type="button" class="btn btn-pdf" data-download-pdf="' + escapeHtml(bookingId) + '" style="width:100%;margin-top:10px;">Download PDF Receipt</button>';
-
-  startBookingMpesaWaiting(bookingId, phone, record.deposit, enriched);
+    + '<button type="button" class="btn-copy-track" data-copy-track="' + escapeHtml(trackUrl) + '">Copy</button>'
+    + '</div>'
+    + '<a href="track.html?id=' + encodeURIComponent(bookingId) + '" class="btn btn-outline" style="display:block;margin-top:8px;text-decoration:none;text-align:center;border-color:#f48fb1;color:#ad1457;font-size:0.86rem;">Open Live Tracking &rarr;</a>'
+    + '</div>'
+    + '<button type="button" class="sh-ty-wa-btn" onclick="sendBookingWhatsApp()"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.97L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.49h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.19-1.24-6.19-3.51-8.41zm-8.46 18.35h-.01a9.9 9.9 0 0 1-5.05-1.38l-.36-.21-3.7.97.99-3.61-.24-.37a9.9 9.9 0 0 1-1.52-5.27c0-5.47 4.45-9.92 9.93-9.92 2.65 0 5.14 1.03 7.01 2.91a9.86 9.86 0 0 1 2.9 7.02c0 5.47-4.45 9.92-9.95 9.92zm5.44-7.43c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.14-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 201-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/></svg> Send Booking on WhatsApp</button>'
+    + '</div>'
+    + '<p class="sh-ty-legal-note">Date secured upon verified deposit. Remaining balance is due on event day.</p>';
 }
 
 async function startBookingMpesaWaiting(bookingId, phone, depositAmount, fullRecord) {
-  const waitModal = document.getElementById('mpesaWaitModal');
-  const titleEl = document.getElementById('mpesaWaitTitle');
-  const msgEl = document.getElementById('mpesaWaitMsg');
-  const amtEl = document.getElementById('mpesaWaitAmount');
-  const dotsEl = document.getElementById('mpesaWaitDots');
-  const errEl = document.getElementById('mpesaWaitError');
-  const checkBtn = document.getElementById('mpesaWaitCheckBtn');
-  const retryBtn = document.getElementById('mpesaWaitRetryBtn');
-  const receiptBtn = document.getElementById('mpesaWaitReceiptBtn');
-
-  if (!waitModal) { playCelebration(); return; }
-
-  let pollTimer = null;
-  const stopPoll = () => { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } };
-  const depPct = (fullRecord && fullRecord.depositPercent) ? fullRecord.depositPercent : (BOOKING_CFG.depositPercent || 50);
-
-  titleEl.textContent = 'Waiting for M-Pesa PIN';
-  msgEl.textContent = 'Sending ' + depPct + '% booking deposit prompt to ' + phone + '. Check your phone and enter your PIN.';
-  amtEl.textContent = depPct + '% Deposit: KSh ' + Number(depositAmount).toLocaleString();
-  dotsEl.style.display = 'block';
-  errEl.style.display = 'none';
-  retryBtn.style.display = 'none';
-  checkBtn.style.display = 'block';
-  waitModal.classList.add('open');
-
-  receiptBtn.onclick = () => {
-    stopPoll();
-    waitModal.classList.remove('open');
-    const ty = document.getElementById('thankYouModal');
-    if (ty) ty.style.display = 'flex';
-  };
-
-  retryBtn.onclick = () => {
-    stopPoll();
-    startBookingMpesaWaiting(bookingId, phone, depositAmount, fullRecord);
-  };
-
-  try {
-    const res = await fetch('/api/pay/stk-push', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ orderId: bookingId, phone: phone })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) {
-      dotsEl.style.display = 'none';
-      titleEl.textContent = 'M-Pesa Prompt Notice';
-      errEl.style.display = 'block';
-      errEl.textContent = data.error || 'Could not send M-Pesa deposit prompt right now.';
-      retryBtn.style.display = 'block';
-      return;
-    }
-    msgEl.textContent = 'Prompt sent to ' + phone + '! Waiting for you to enter your M-Pesa PIN...';
-
-    const checkOnce = async () => {
+  if (!window.SweetHavenPayUI) return;
+  window.SweetHavenPayUI.runCheckout({
+    orderId: bookingId,
+    phone: phone,
+    amount: depositAmount,
+    kind: 'booking',
+    depositPercent: (fullRecord && fullRecord.depositPercent) ? fullRecord.depositPercent : (BOOKING_CFG.depositPercent || 50),
+    onPaid: function (sd) {
+      const finalRecord = Object.assign({}, fullRecord, {
+        id: bookingId,
+        phone: sd.verifiedPhone || phone,
+        status: sd.status || 'Deposit Paid',
+        paymentVerified: true,
+        mpesaReceipt: sd.mpesaReceipt || ''
+      });
       try {
-        const sr = await fetch('/api/pay/status?id=' + encodeURIComponent(bookingId));
-        if (!sr.ok) return false;
-        const sd = await sr.json();
-        if (sd.paid) {
-          stopPoll();
-          waitModal.classList.remove('open');
-          if (window.SweetHavenReceipt && fullRecord) {
-            window.SweetHavenReceipt.save(Object.assign({}, fullRecord, {
-              status: sd.status,
-              mpesaReceipt: sd.mpesaReceipt || ''
-            }));
-          }
-          playCelebration();
-          return true;
-        }
-        if (sd.failed) {
-          stopPoll();
-          dotsEl.style.display = 'none';
-          titleEl.textContent = 'Deposit Not Completed';
-          errEl.style.display = 'block';
-          errEl.textContent = sd.message || 'The M-Pesa prompt was cancelled or timed out.';
-          retryBtn.style.display = 'block';
-          return true;
-        }
+        const bookings = JSON.parse(localStorage.getItem('sweetHavenBookings') || '[]');
+        bookings.push(finalRecord);
+        localStorage.setItem('sweetHavenBookings', JSON.stringify(bookings));
       } catch (_) {}
-      return false;
-    };
-
-    checkBtn.onclick = () => { checkOnce(); };
-    let tries = 0;
-    pollTimer = setInterval(async () => {
-      tries++;
-      const done = await checkOnce();
-      if (done || tries >= 20) stopPoll();
-    }, 3000);
-  } catch (_) {
-    dotsEl.style.display = 'none';
-    titleEl.textContent = 'Connection Issue';
-    errEl.style.display = 'block';
-    errEl.textContent = 'Network issue sending M-Pesa prompt. Tap Retry or view your booking receipt.';
-    retryBtn.style.display = 'block';
-  }
+      if (window.SweetHavenReceipt) window.SweetHavenReceipt.save(finalRecord);
+      renderVerifiedBookingSummary(finalRecord);
+      playCelebration();
+    }
+  });
 }
 
 document.addEventListener('DOMContentLoaded', function () {

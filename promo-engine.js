@@ -438,3 +438,377 @@
     initSmartHamburgerFade();
   }
 })(window);
+
+/* sh-pay-ui-module */
+(function (global) {
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  const ICONS = {
+    cancel: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+    wallet: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><circle cx="17" cy="14" r="1.2"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+    wifi: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>'
+  };
+
+  function getScenarioMeta(code, opts) {
+    const amt = Number(opts && opts.amount ? opts.amount : 0).toLocaleString();
+    const phone = esc((opts && opts.phone) || '');
+    const customMsg = opts && opts.message ? esc(opts.message) : '';
+    const map = {
+      CANCELLED: {
+        badge: 'PROMPT CANCELLED',
+        tone: 'rose',
+        icon: ICONS.cancel,
+        title: 'Payment Prompt Cancelled',
+        desc: 'You cancelled or closed the M-Pesa PIN popup on ' + (phone || 'your phone') + '. No money was deducted and no order was placed.',
+        primaryText: 'Resend M-Pesa Prompt',
+        secondaryText: 'Use Different Number',
+        secondaryMode: 'edit-phone',
+        showPhoneEdit: false
+      },
+      INSUFFICIENT_FUNDS: {
+        badge: 'INSUFFICIENT BALANCE',
+        tone: 'amber',
+        icon: ICONS.wallet,
+        title: 'Insufficient M-Pesa Balance',
+        desc: 'Your M-Pesa account could not cover KSh ' + amt + '. Top up your line or enter a different M-Pesa number below to complete checkout.',
+        primaryText: 'Retry Payment Now',
+        secondaryText: 'Try Another Number',
+        secondaryMode: 'edit-phone',
+        showPhoneEdit: false
+      },
+      WRONG_PIN: {
+        badge: 'INCORRECT M-PESA PIN',
+        tone: 'rose',
+        icon: ICONS.lock,
+        title: 'Incorrect M-Pesa PIN',
+        desc: 'The M-Pesa PIN entered was incorrect. Double-check your PIN carefully (to keep your SIM safe) and request a fresh prompt.',
+        primaryText: 'Send Fresh Prompt',
+        secondaryText: 'Change Phone Number',
+        secondaryMode: 'edit-phone',
+        showPhoneEdit: false
+      },
+      TIMEOUT: {
+        badge: 'PROMPT TIMED OUT',
+        tone: 'plum',
+        icon: ICONS.clock,
+        title: 'M-Pesa Prompt Expired',
+        desc: 'Safaricom waited for confirmation on ' + (phone || 'your phone') + ' but the window timed out. Already entered your PIN? Verify status first so you are not charged twice.',
+        primaryText: 'Resend Fresh Prompt',
+        secondaryText: 'I Already Paid - Verify Status',
+        secondaryMode: 'verify-status',
+        showPhoneEdit: false
+      },
+      INVALID_NUMBER: {
+        badge: 'CHECK PHONE NUMBER',
+        tone: 'rose',
+        icon: ICONS.phone,
+        title: 'Invalid M-Pesa Number',
+        desc: customMsg || 'Safaricom M-Pesa could not reach that number. Enter an active Kenyan Safaricom number (e.g. 0712345678) below.',
+        primaryText: 'Send Prompt to This Number',
+        secondaryText: '',
+        secondaryMode: '',
+        showPhoneEdit: true
+      },
+      AMOUNT_MISMATCH: {
+        badge: 'INCOMPLETE PAYMENT',
+        tone: 'amber',
+        icon: ICONS.wallet,
+        title: 'Payment Amount Mismatch',
+        desc: customMsg || ('Received payment did not match the required KSh ' + amt + '. Re-verify status or retry full payment.'),
+        primaryText: 'Retry Full Amount',
+        secondaryText: 'Verify Payment Status',
+        secondaryMode: 'verify-status',
+        showPhoneEdit: false
+      },
+      GATEWAY_TIMEOUT: {
+        badge: 'GATEWAY DELAY',
+        tone: 'plum',
+        icon: ICONS.wifi,
+        title: 'M-Pesa Gateway Delayed',
+        desc: 'The network took too long to respond. If a prompt still appeared on your phone and you paid, tap Verify Status below.',
+        primaryText: 'Resend M-Pesa Prompt',
+        secondaryText: 'Check If Already Paid',
+        secondaryMode: 'verify-status',
+        showPhoneEdit: false
+      },
+      NETWORK_ERROR: {
+        badge: 'CONNECTION LOST',
+        tone: 'plum',
+        icon: ICONS.wifi,
+        title: 'Network Connection Issue',
+        desc: 'Could not reach Sweet Haven checkout servers. Check your mobile data or Wi-Fi and verify status or retry.',
+        primaryText: 'Try Again',
+        secondaryText: 'Check Payment Status',
+        secondaryMode: 'verify-status',
+        showPhoneEdit: false
+      },
+      RATE_LIMIT: {
+        badge: 'TOO MANY ATTEMPTS',
+        tone: 'amber',
+        icon: ICONS.clock,
+        title: 'Please Wait a Moment',
+        desc: customMsg || 'Too many payment requests were sent in a short time. Wait 1 to 2 minutes before trying again.',
+        primaryText: 'Check Payment Status',
+        secondaryText: 'Close',
+        secondaryMode: 'close',
+        showPhoneEdit: false
+      },
+      SESSION_EXPIRED: {
+        badge: 'SESSION EXPIRED',
+        tone: 'plum',
+        icon: ICONS.clock,
+        title: 'Checkout Session Expired',
+        desc: 'This checkout session is no longer active. Please return to checkout to submit your details fresh.',
+        primaryText: 'Back to Checkout',
+        secondaryText: '',
+        secondaryMode: '',
+        isCloseOnly: true,
+        showPhoneEdit: false
+      },
+      GATEWAY_REJECTED: {
+        badge: 'PROMPT NOT SENT',
+        tone: 'rose',
+        icon: ICONS.phone,
+        title: 'Could Not Trigger M-Pesa',
+        desc: customMsg || 'M-Pesa declined to send the prompt right now. Confirm your phone number is registered on M-Pesa and try again.',
+        primaryText: 'Retry Payment',
+        secondaryText: 'Edit Phone Number',
+        secondaryMode: 'edit-phone',
+        showPhoneEdit: false
+      }
+    };
+    return map[code] || {
+      badge: 'PAYMENT UNVERIFIED',
+      tone: 'rose',
+      icon: ICONS.cancel,
+      title: 'Payment Not Completed',
+      desc: customMsg || 'Your M-Pesa payment was not completed. No funds were charged and no order was passed.',
+      primaryText: 'Try Payment Again',
+      secondaryText: 'Edit Phone Number',
+      secondaryMode: 'edit-phone',
+      showPhoneEdit: false
+    };
+  }
+
+  let activePoll = null;
+  function clearActivePoll() {
+    if (activePoll) {
+      clearInterval(activePoll);
+      activePoll = null;
+    }
+  }
+
+  function runCheckout(opts) {
+    const waitModal = document.getElementById('mpesaWaitModal');
+    if (!waitModal) return;
+
+    const card = waitModal.querySelector('.mpesa-wait-card');
+    const activeView = document.getElementById('mpesaActiveView');
+    const errorView = document.getElementById('mpesaErrorView');
+    const titleEl = document.getElementById('mpesaWaitTitle');
+    const msgEl = document.getElementById('mpesaWaitMsg');
+    const amtEl = document.getElementById('mpesaWaitAmount');
+    const step1 = document.getElementById('mpesaStep1');
+    const step2 = document.getElementById('mpesaStep2');
+    const step3 = document.getElementById('mpesaStep3');
+    const checkBtn = document.getElementById('mpesaWaitCheckBtn');
+    const cancelBtn = document.getElementById('mpesaWaitCancelBtn');
+
+    const errBadge = document.getElementById('mpesaErrBadge');
+    const errIcon = document.getElementById('mpesaErrIcon');
+    const errTitle = document.getElementById('mpesaErrTitle');
+    const errDesc = document.getElementById('mpesaErrDesc');
+    const errPhoneWrap = document.getElementById('mpesaErrPhoneWrap');
+    const errPhoneInput = document.getElementById('mpesaErrPhoneInput');
+    const errPrimaryBtn = document.getElementById('mpesaErrPrimaryBtn');
+    const errSecondaryBtn = document.getElementById('mpesaErrSecondaryBtn');
+    const errCloseBtn = document.getElementById('mpesaErrCloseBtn');
+
+    let currentPhone = String(opts.phone || '').trim();
+    const orderId = String(opts.orderId || '');
+    const amount = Number(opts.amount || 0);
+    const kind = opts.kind === 'booking' ? 'booking' : 'order';
+    const depPct = Number(opts.depositPercent || 50);
+
+    function setSteps(s1, s2, s3) {
+      if (step1) step1.className = 'mpesa-step ' + s1;
+      if (step2) step2.className = 'mpesa-step ' + s2;
+      if (step3) step3.className = 'mpesa-step ' + s3;
+    }
+
+    function showWaiting() {
+      if (card) card.classList.remove('is-error-state');
+      if (activeView) activeView.style.display = 'block';
+      if (errorView) errorView.style.display = 'none';
+      if (titleEl) titleEl.textContent = 'Waiting for M-Pesa PIN';
+      if (msgEl) msgEl.textContent = 'Sending ' + (kind === 'booking' ? (depPct + '% deposit ') : '') + 'M-Pesa prompt to ' + currentPhone + '.';
+      if (amtEl) amtEl.textContent = (kind === 'booking' ? (depPct + '% Deposit: ') : 'Total: ') + 'KSh ' + amount.toLocaleString();
+      setSteps('is-done', 'is-active', '');
+      waitModal.classList.add('open');
+    }
+
+    function closeAll() {
+      clearActivePoll();
+      waitModal.classList.remove('open');
+      if (typeof opts.onCancel === 'function') opts.onCancel();
+    }
+
+    function showScenarioError(code, message) {
+      clearActivePoll();
+      const meta = getScenarioMeta(code, { amount: amount, phone: currentPhone, message: message });
+      if (card) card.classList.add('is-error-state');
+      if (activeView) activeView.style.display = 'none';
+      if (errorView) errorView.style.display = 'block';
+      if (errBadge) {
+        errBadge.textContent = meta.badge;
+        errBadge.className = 'sh-err-badge tone-' + meta.tone;
+      }
+      if (errIcon) {
+        errIcon.innerHTML = meta.icon;
+        errIcon.className = 'sh-err-icon-wrap tone-' + meta.tone;
+      }
+      if (errTitle) errTitle.textContent = meta.title;
+      if (errDesc) errDesc.textContent = meta.desc;
+      if (errPhoneWrap) errPhoneWrap.style.display = meta.showPhoneEdit ? 'block' : 'none';
+      if (errPhoneInput) errPhoneInput.value = currentPhone;
+
+      if (errPrimaryBtn) {
+        errPrimaryBtn.textContent = meta.primaryText;
+        errPrimaryBtn.onclick = function () {
+          if (meta.isCloseOnly) { closeAll(); return; }
+          if (errPhoneWrap && errPhoneWrap.style.display !== 'none' && errPhoneInput) {
+            const nextPhone = errPhoneInput.value.trim();
+            if (nextPhone.replace(/\D/g, '').length < 9) {
+              errDesc.textContent = 'Please enter a valid 10-digit Kenyan phone number (e.g. 0712345678).';
+              errPhoneInput.focus();
+              return;
+            }
+            currentPhone = nextPhone;
+          }
+          initiateStk();
+        };
+      }
+
+      if (errSecondaryBtn) {
+        if (meta.secondaryText) {
+          errSecondaryBtn.style.display = 'block';
+          errSecondaryBtn.textContent = meta.secondaryText;
+          errSecondaryBtn.onclick = function () {
+            if (meta.secondaryMode === 'verify-status') {
+              showWaiting();
+              if (titleEl) titleEl.textContent = 'Verifying Payment';
+              if (msgEl) msgEl.textContent = 'Checking M-Pesa confirmation for ' + currentPhone + '...';
+              checkOnce(true);
+            } else if (meta.secondaryMode === 'edit-phone') {
+              if (errPhoneWrap) errPhoneWrap.style.display = 'block';
+              if (errPhoneInput) {
+                errPhoneInput.value = currentPhone;
+                errPhoneInput.focus();
+              }
+              if (errPrimaryBtn) errPrimaryBtn.textContent = 'Send Prompt to New Number';
+              errSecondaryBtn.style.display = 'none';
+            } else {
+              closeAll();
+            }
+          };
+        } else {
+          errSecondaryBtn.style.display = 'none';
+        }
+      }
+
+      if (errCloseBtn) errCloseBtn.onclick = closeAll;
+      waitModal.classList.add('open');
+    }
+
+    async function checkOnce(fromManualCheck) {
+      try {
+        const sr = await fetch('/api/pay/status?id=' + encodeURIComponent(orderId), { cache: 'no-store' });
+        const sd = await sr.json().catch(function () { return {}; });
+        if (!sr.ok) {
+          if (sr.status === 404) {
+            showScenarioError('SESSION_EXPIRED', sd.error);
+            return true;
+          }
+          if (fromManualCheck) {
+            showScenarioError('NETWORK_ERROR', sd.error);
+          }
+          return false;
+        }
+        if (sd.paid) {
+          clearActivePoll();
+          setSteps('is-done', 'is-done', 'is-done');
+          if (titleEl) titleEl.textContent = 'Payment Verified!';
+          if (msgEl) msgEl.textContent = 'Confirmation received. Preparing your receipt...';
+          setTimeout(function () {
+            waitModal.classList.remove('open');
+            if (typeof opts.onPaid === 'function') opts.onPaid(Object.assign({}, sd, { verifiedPhone: currentPhone }));
+          }, 380);
+          return true;
+        }
+        if (sd.failed) {
+          showScenarioError(sd.errorCode || 'PAYMENT_FAILED', sd.message);
+          return true;
+        }
+        if (fromManualCheck && msgEl) {
+          msgEl.textContent = 'Still waiting for Safaricom M-Pesa confirmation on ' + currentPhone + '. Enter your PIN if the popup is open.';
+        }
+      } catch (_) {
+        if (fromManualCheck) showScenarioError('NETWORK_ERROR', 'Unable to verify right now. Check your connection.');
+      }
+      return false;
+    }
+
+    async function initiateStk() {
+      clearActivePoll();
+      showWaiting();
+      if (cancelBtn) cancelBtn.onclick = closeAll;
+      if (checkBtn) checkBtn.onclick = function () { checkOnce(true); };
+
+      try {
+        const res = await fetch('/api/pay/stk-push', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId: orderId, phone: currentPhone })
+        });
+        const data = await res.json().catch(function () { return {}; });
+        if (!res.ok || !data.ok) {
+          showScenarioError(data.errorCode || (res.status === 404 ? 'SESSION_EXPIRED' : 'GATEWAY_REJECTED'), data.error);
+          return;
+        }
+        if (data.alreadyPaid) {
+          clearActivePoll();
+          waitModal.classList.remove('open');
+          if (typeof opts.onPaid === 'function') opts.onPaid(Object.assign({}, data, { paid: true, verifiedPhone: currentPhone }));
+          return;
+        }
+        if (msgEl) msgEl.textContent = 'Prompt sent to ' + currentPhone + '! Check your phone screen and enter your M-Pesa PIN.';
+
+        let tries = 0;
+        activePoll = setInterval(async function () {
+          tries += 1;
+          const done = await checkOnce(false);
+          if (done) return;
+          if (tries >= 30) {
+            showScenarioError('TIMEOUT', 'No M-Pesa confirmation received within 90 seconds.');
+          }
+        }, 3000);
+      } catch (_) {
+        showScenarioError('NETWORK_ERROR', 'Could not reach Sweet Haven payment gateway.');
+      }
+    }
+
+    initiateStk();
+  }
+
+  global.SweetHavenPayUI = {
+    runCheckout: runCheckout,
+    clearActivePoll: clearActivePoll
+  };
+})(window);

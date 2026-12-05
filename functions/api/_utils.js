@@ -19,6 +19,76 @@ export function maskPhone(phone) {
     return d.slice(0, 3) + '****' + d.slice(-3);
 }
 
+export function normalizeKenyanPhone(raw) {
+    let d = String(raw || '').replace(/\D/g, '');
+    if (d.startsWith('254') && d.length === 12) return d;
+    if (d.startsWith('0') && d.length === 10) return '254' + d.slice(1);
+    if ((d.startsWith('7') || d.startsWith('1')) && d.length === 9) return '254' + d;
+    return '';
+}
+
+export function getPayheroAuth(env) {
+    if (env.PAYHERO_BASIC_AUTH) {
+        let raw = String(env.PAYHERO_BASIC_AUTH).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '').trim();
+        if (raw.toLowerCase().startsWith('basic ')) raw = raw.slice(6).trim();
+        if (raw.includes(':')) raw = btoa(raw);
+        return raw ? ('Basic ' + raw) : '';
+    }
+    if (env.PAYHERO_API_USERNAME && env.PAYHERO_API_PASSWORD) {
+        const u = String(env.PAYHERO_API_USERNAME).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '');
+        const p = String(env.PAYHERO_API_PASSWORD).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '');
+        return 'Basic ' + btoa(u + ':' + p);
+    }
+    return '';
+}
+
+export function classifyPayheroFailure(resultCode, statusStr, descStr) {
+    const rc = (resultCode !== undefined && resultCode !== null && resultCode !== '') ? Number(resultCode) : null;
+    const st = String(statusStr || '').toLowerCase();
+    const desc = String(descStr || '').toLowerCase();
+
+    if (rc === 1032 || st === 'cancelled' || desc.includes('cancel') || desc.includes('dismiss')) {
+        return {
+            code: 'CANCELLED',
+            title: 'Payment Prompt Cancelled',
+            userMessage: 'You cancelled or closed the M-Pesa PIN prompt on your phone. No money was deducted.'
+        };
+    }
+    if (rc === 1 || desc.includes('insufficient') || desc.includes('balance') || desc.includes('funds')) {
+        return {
+            code: 'INSUFFICIENT_FUNDS',
+            title: 'Insufficient M-Pesa Balance',
+            userMessage: 'Your M-Pesa account balance could not cover this payment. Top up or use another M-Pesa number.'
+        };
+    }
+    if (rc === 2001 || rc === 17 || desc.includes('pin') || desc.includes('initiator') || desc.includes('credential') || desc.includes('wrong')) {
+        return {
+            code: 'WRONG_PIN',
+            title: 'Incorrect M-Pesa PIN',
+            userMessage: 'The M-Pesa PIN entered was incorrect. Please check your PIN carefully and retry.'
+        };
+    }
+    if (rc === 1037 || rc === 1036 || desc.includes('timeout') || desc.includes('timed out') || desc.includes('unreachable') || desc.includes('expired')) {
+        return {
+            code: 'TIMEOUT',
+            title: 'M-Pesa Prompt Timed Out',
+            userMessage: 'The M-Pesa PIN window expired before confirmation. Unlock your phone and request a fresh prompt.'
+        };
+    }
+    if (rc === 1001 || rc === 1019 || desc.includes('invalid') || desc.includes('msisdn') || desc.includes('subscriber') || desc.includes('phone')) {
+        return {
+            code: 'INVALID_NUMBER',
+            title: 'Invalid M-Pesa Number',
+            userMessage: 'Safaricom M-Pesa could not reach that phone number. Please enter a valid active 07XX or 01XX number.'
+        };
+    }
+    return {
+        code: 'PAYMENT_FAILED',
+        title: 'Payment Not Completed',
+        userMessage: cleanText(descStr, 140) || 'Your M-Pesa payment was not completed. No order was placed.'
+    };
+}
+
 function toHex(buf) {
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
@@ -90,21 +160,44 @@ export function sameOriginOk(request) {
 }
 
 export async function deductStockOnce(env, record, requestUrl) {
-  if (!env.DB || !record || record.stockDeducted || !record.productId) return;
-  const key = record.kind === 'merch' ? 'merch:list' : 'products:list';
-  try {
-    const list = await env.DB.get(key, 'json');
-    if (!Array.isArray(list)) return;
-    const pid = String(record.productId).replace(/[^a-zA-Z0-9_-]/g, '');
-    const idx = list.findIndex((x) => String(x.id || '').replace(/[^a-zA-Z0-9_-]/g, '') === pid);
-    if (idx === -1) return;
-    if (list[idx].stock !== undefined && list[idx].stock !== null && list[idx].stock !== '') {
-      const curr = Math.max(0, Number(list[idx].stock) || 0);
-      const qty = Math.max(1, parseInt(record.qty, 10) || 1);
-      list[idx].stock = Math.max(0, curr - qty);
-      await env.DB.put(key, JSON.stringify(list));
-      try { if (requestUrl) { const base = record.kind === 'merch' ? '/api/merch' : '/api/products'; await caches.default.delete(new Request(new URL(base, requestUrl).toString(), { method: 'GET' })); } } catch (_) {}
+    if (!env.DB || !record || record.stockDeducted || !record.productId) return;
+    const key = record.kind === 'merch' ? 'merch:list' : 'products:list';
+    try {
+        const list = await env.DB.get(key, 'json');
+        if (!Array.isArray(list)) return;
+        const pid = String(record.productId).replace(/[^a-zA-Z0-9_-]/g, '');
+        const idx = list.findIndex((x) => String(x.id || '').replace(/[^a-zA-Z0-9_-]/g, '') === pid);
+        if (idx === -1) return;
+        if (list[idx].stock !== undefined && list[idx].stock !== null && list[idx].stock !== '') {
+            const curr = Math.max(0, Number(list[idx].stock) || 0);
+            const qty = Math.max(1, parseInt(record.qty, 10) || 1);
+            list[idx].stock = Math.max(0, curr - qty);
+            await env.DB.put(key, JSON.stringify(list));
+            try { if (requestUrl) { const base = record.kind === 'merch' ? '/api/merch' : '/api/products'; await caches.default.delete(new Request(new URL(base, requestUrl).toString(), { method: 'GET' })); } } catch (_) {}
+        }
+        record.stockDeducted = true;
+    } catch (_) {}
+}
+
+export async function promotePaidRecordOnce(env, record, mpesaReceipt, requestUrl) {
+    if (!env.DB || !record) return record;
+    const nowIso = new Date().toISOString();
+    record.paymentVerified = true;
+    record.status = record.kind === 'booking' ? 'Deposit Paid' : 'Paid';
+    if (mpesaReceipt) record.mpesaReceipt = cleanText(mpesaReceipt, 40);
+    if (!record.paidAt) record.paidAt = nowIso;
+    record.updatedAt = nowIso;
+    delete record.lastErrorCode;
+    delete record.lastPaymentNote;
+
+    await deductStockOnce(env, record, requestUrl);
+
+    if (!record.indexedAt) {
+        record.indexedAt = record.paidAt;
+        const revTs = String(9999999999999 - Date.now()).padStart(13, '0');
+        await env.DB.put('rec:' + revTs + ':' + record.id, record.id);
     }
-    record.stockDeducted = true;
-  } catch (_) {}
+
+    await env.DB.put('id:' + record.id, JSON.stringify(record));
+    return record;
 }

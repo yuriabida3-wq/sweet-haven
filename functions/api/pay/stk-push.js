@@ -1,56 +1,35 @@
-import { json, cleanText } from '../_utils.js';
-
-function normalizeKenyanPhone(raw) {
-  let d = String(raw || '').replace(/\D/g, '');
-  if (d.startsWith('254') && d.length === 12) return d;
-  if (d.startsWith('0') && d.length === 10) return '254' + d.slice(1);
-  if ((d.startsWith('7') || d.startsWith('1')) && d.length === 9) return '254' + d;
-  return '';
-}
-
-function getPayheroAuth(env) {
-  if (env.PAYHERO_BASIC_AUTH) {
-    let raw = String(env.PAYHERO_BASIC_AUTH).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '').trim();
-    if (raw.toLowerCase().startsWith('basic ')) raw = raw.slice(6).trim();
-    if (raw.includes(':')) raw = btoa(raw);
-    return raw ? ('Basic ' + raw) : '';
-  }
-  if (env.PAYHERO_API_USERNAME && env.PAYHERO_API_PASSWORD) {
-    const u = String(env.PAYHERO_API_USERNAME).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '');
-    const p = String(env.PAYHERO_API_PASSWORD).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '');
-    return 'Basic ' + btoa(u + ':' + p);
-  }
-  return '';
-}
+import { json, cleanText, normalizeKenyanPhone, getPayheroAuth } from '../_utils.js';
 
 export async function onRequestPost({ request, env }) {
-  if (!env.DB) return json({ error: 'Database binding (DB) not configured.' }, 503);
+  if (!env.DB) return json({ error: 'Database binding (DB) not configured.', errorCode: 'SERVER_ERROR' }, 503);
 
   const authHeader = getPayheroAuth(env);
   const channelId = Number(String(env.PAYHERO_CHANNEL_ID || '').replace(/\D/g, '')) || 0;
   if (!authHeader || !channelId) {
-    return json({ error: 'PayHero credentials not configured on server yet.' }, 503);
+    return json({ error: 'PayHero payment gateway is not configured on the server yet.', errorCode: 'GATEWAY_CONFIG' }, 503);
   }
 
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
   const rlKey = 'rl:stk:' + ip;
   const rlCount = Number(await env.DB.get(rlKey)) || 0;
-  if (rlCount >= 10) return json({ error: 'Too many payment requests. Please wait a few minutes.' }, 429);
+  if (rlCount >= 12) {
+    return json({ error: 'Too many payment attempts in a short window. Please wait a few minutes before retrying.', errorCode: 'RATE_LIMIT' }, 429);
+  }
   await env.DB.put(rlKey, String(rlCount + 1), { expirationTtl: 300 });
 
   let body;
-  try { body = await request.json(); } catch (_) { return json({ error: 'Invalid JSON.' }, 400); }
+  try { body = await request.json(); } catch (_) { return json({ error: 'Invalid request body.', errorCode: 'BAD_REQUEST' }, 400); }
 
   const orderId = cleanText(body.orderId || body.id, 24).replace(/[^A-Za-z0-9-]/g, '');
   const phone = normalizeKenyanPhone(body.phone);
-  if (!orderId) return json({ error: 'Order/Booking ID is required.' }, 400);
-  if (!phone) return json({ error: 'Enter a valid Kenyan M-Pesa phone number (e.g. 0712345678).' }, 400);
+  if (!orderId) return json({ error: 'Missing order or booking reference.', errorCode: 'BAD_REQUEST' }, 400);
+  if (!phone) return json({ error: 'Please enter a valid Safaricom Kenyan M-Pesa number (e.g. 0712345678).', errorCode: 'INVALID_NUMBER' }, 400);
 
   const raw = await env.DB.get('id:' + orderId);
-  if (!raw) return json({ error: 'Order or booking record not found.' }, 404);
+  if (!raw) return json({ error: 'Your checkout session expired. Please submit your details again.', errorCode: 'SESSION_EXPIRED' }, 404);
   const record = JSON.parse(raw);
 
-  if (record.status === 'Paid' || record.status === 'Deposit Paid') {
+  if (record.paymentVerified || record.status === 'Paid' || record.status === 'Deposit Paid') {
     return json({ ok: true, alreadyPaid: true, status: record.status, mpesaReceipt: record.mpesaReceipt || '' });
   }
 
@@ -60,7 +39,7 @@ export async function onRequestPost({ request, env }) {
     : Math.round(Number(record.total) || 0);
 
   if (amount <= 0) {
-    return json({ error: 'This custom order has no fixed price yet. Please confirm via WhatsApp.' }, 400);
+    return json({ error: 'This item requires a custom quote before payment.', errorCode: 'ZERO_AMOUNT' }, 400);
   }
 
   const origin = new URL(request.url).origin;
@@ -99,18 +78,21 @@ export async function onRequestPost({ request, env }) {
     try { phData = JSON.parse(rawText); } catch (_) { phData = {}; }
   } catch (err) {
     clearTimeout(timer);
-    const reason = err && err.name === 'AbortError'
-      ? 'PayHero gateway timed out (15s). Please try again.'
-      : cleanText('PayHero connection error: ' + (err && err.message ? err.message : 'network error'), 150);
-    return json({ error: reason }, 502);
+    const isAbort = err && err.name === 'AbortError';
+    return json({
+      error: isAbort ? 'M-Pesa gateway took too long to respond. Please tap Check Status first or retry.' : 'Could not reach the M-Pesa gateway. Check your internet connection.',
+      errorCode: isAbort ? 'GATEWAY_TIMEOUT' : 'NETWORK_ERROR'
+    }, 502);
   }
   clearTimeout(timer);
 
   if (!phRes.ok || phData.success === false) {
-    const msg = phData.message || phData.error_message || phData.error || (rawText && !rawText.trim().startsWith('<') ? rawText : '') || 'STK push rejected';
-    return json({
-      error: cleanText('PayHero (' + phRes.status + '): ' + msg, 160)
-    }, 502);
+    const rawMsg = phData.message || phData.error_message || phData.error || (rawText && !rawText.trim().startsWith('<') ? rawText : '') || 'STK push could not be sent.';
+    const lower = String(rawMsg).toLowerCase();
+    const errorCode = (lower.includes('phone') || lower.includes('msisdn') || lower.includes('number') || lower.includes('invalid'))
+      ? 'INVALID_NUMBER'
+      : 'GATEWAY_REJECTED';
+    return json({ error: cleanText(rawMsg, 160), errorCode }, 502);
   }
 
   const payheroRef = cleanText(
@@ -121,9 +103,13 @@ export async function onRequestPost({ request, env }) {
   record.paymentMethod = 'M-Pesa STK Push';
   record.payheroRef = payheroRef;
   record.mpesaPhone = phone;
+  if (!record.phone) record.phone = phone;
   record.paymentRequestedAt = new Date().toISOString();
-  record.updatedAt = new Date().toISOString();
-  await env.DB.put('id:' + orderId, JSON.stringify(record));
+  record.updatedAt = record.paymentRequestedAt;
+  delete record.lastErrorCode;
+  delete record.lastPaymentNote;
+
+  await env.DB.put('id:' + orderId, JSON.stringify(record), { expirationTtl: 86400 });
 
   return json({
     ok: true,

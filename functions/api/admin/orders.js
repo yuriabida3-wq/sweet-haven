@@ -17,10 +17,11 @@ export async function onRequestGet(context) {
         .filter(Boolean)
         .map(raw => JSON.parse(raw));
 
+    const verifiedRecords = records.filter(r => Boolean(r.paymentVerified) || ['Paid', 'Deposit Paid', 'Confirmed', 'Completed'].includes(r.status));
     return json({
         ok: true,
-        orders: records.filter(r => r.kind !== 'booking'),
-        bookings: records.filter(r => r.kind === 'booking')
+        orders: verifiedRecords.filter(r => r.kind !== 'booking'),
+        bookings: verifiedRecords.filter(r => r.kind === 'booking')
     });
 }
 
@@ -40,6 +41,10 @@ export async function onRequestPatch(context) {
     const raw = await env.DB.get('id:' + id);
     if (!raw) return json({ error: 'Record not found.' }, 404);
     const record = JSON.parse(raw);
+    if (['Paid', 'Deposit Paid'].includes(status)) {
+        record.paymentVerified = true;
+        if (!record.paidAt) record.paidAt = new Date().toISOString();
+    }
     record.status = status;
     record.updatedAt = new Date().toISOString();
     await env.DB.put('id:' + id, JSON.stringify(record));

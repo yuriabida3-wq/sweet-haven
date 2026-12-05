@@ -1,30 +1,15 @@
-import { json, cleanText, maskPhone, deductStockOnce } from '../_utils.js';
-
-function getPayheroAuth(env) {
-  if (env.PAYHERO_BASIC_AUTH) {
-    let raw = String(env.PAYHERO_BASIC_AUTH).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '').trim();
-    if (raw.toLowerCase().startsWith('basic ')) raw = raw.slice(6).trim();
-    if (raw.includes(':')) raw = btoa(raw);
-    return raw ? ('Basic ' + raw) : '';
-  }
-  if (env.PAYHERO_API_USERNAME && env.PAYHERO_API_PASSWORD) {
-    const u = String(env.PAYHERO_API_USERNAME).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '');
-    const p = String(env.PAYHERO_API_PASSWORD).trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]+/g, '');
-    return 'Basic ' + btoa(u + ':' + p);
-  }
-  return '';
-}
+import { json, cleanText, maskPhone, getPayheroAuth, classifyPayheroFailure, promotePaidRecordOnce } from '../_utils.js';
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ error: 'Database binding (DB) not configured.' }, 503);
   const id = cleanText(new URL(request.url).searchParams.get('id'), 24).replace(/[^A-Za-z0-9-]/g, '');
-  if (!id) return json({ error: 'Missing order ID.' }, 400);
+  if (!id) return json({ error: 'Missing order ID.', errorCode: 'BAD_REQUEST' }, 400);
 
   const raw = await env.DB.get('id:' + id);
-  if (!raw) return json({ error: 'Record not found.' }, 404);
+  if (!raw) return json({ error: 'Checkout session expired or not found.', errorCode: 'SESSION_EXPIRED' }, 404);
   const record = JSON.parse(raw);
 
-  if (record.status === 'Paid' || record.status === 'Deposit Paid') {
+  if (record.paymentVerified || record.status === 'Paid' || record.status === 'Deposit Paid') {
     return json({
       ok: true,
       paid: true,
@@ -52,34 +37,58 @@ export async function onRequestGet({ request, env }) {
           40
         );
         const rc = resp.ResultCode !== undefined ? Number(resp.ResultCode) : null;
+        const paidAmt = Number(resp.Amount !== undefined ? resp.Amount : (st.amount !== undefined ? st.amount : 0));
+        const expectedAmount = record.kind === 'booking' ? Number(record.deposit || 0) : Number(record.total || 0);
 
-        if (s === 'success' || s === 'successful' || rc === 0) {
-          record.status = record.kind === 'booking' ? 'Deposit Paid' : 'Paid';
-          if (receipt) record.mpesaReceipt = receipt;
-          record.paidAt = new Date().toISOString();
-          record.updatedAt = record.paidAt;
-          await deductStockOnce(env, record, request.url);
-          await env.DB.put('id:' + id, JSON.stringify(record));
+        if (s === 'success' || s === 'successful' || s === 'completed' || rc === 0) {
+          if (paidAmt > 0 && paidAmt < expectedAmount) {
+            return json({
+              ok: true,
+              paid: false,
+              failed: true,
+              errorCode: 'AMOUNT_MISMATCH',
+              title: 'Incomplete Payment Amount',
+              message: 'Amount received (KSh ' + paidAmt + ') is below required KSh ' + expectedAmount + '.'
+            });
+          }
+          await promotePaidRecordOnce(env, record, receipt, request.url);
           return json({
             ok: true,
             paid: true,
             id: record.id,
             status: record.status,
             mpesaReceipt: record.mpesaReceipt || '',
-            amount: record.kind === 'booking' ? record.deposit : record.total
+            amount: expectedAmount
           });
         }
+
         if (s === 'failed' || s === 'cancelled' || (rc !== null && rc !== 0)) {
+          const info = classifyPayheroFailure(rc, s, resp.ResultDesc || st.message || '');
           return json({
             ok: true,
             paid: false,
             failed: true,
+            errorCode: info.code,
+            title: info.title,
             status: record.status,
-            message: cleanText(resp.ResultDesc || 'Payment was cancelled or failed.', 120)
+            message: info.userMessage
           });
         }
       }
     } catch (_) {}
+  }
+
+  if (record.lastErrorCode) {
+    const info = classifyPayheroFailure(null, record.lastErrorCode === 'CANCELLED' ? 'cancelled' : '', record.lastPaymentNote || '');
+    return json({
+      ok: true,
+      paid: false,
+      failed: true,
+      errorCode: record.lastErrorCode,
+      title: record.lastErrorCode === 'AMOUNT_MISMATCH' ? 'Incomplete Payment Amount' : info.title,
+      status: record.status,
+      message: record.lastPaymentNote || info.userMessage
+    });
   }
 
   return json({

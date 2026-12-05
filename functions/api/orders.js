@@ -114,7 +114,8 @@ export async function onRequestPost(context) {
       total,
       deposit,
       balance: Math.max(0, total - deposit),
-      status: 'Pending Deposit',
+      paymentVerified: false,
+      status: 'Awaiting Payment',
       date: new Date().toLocaleString('en-KE'),
       createdAt: nowIso,
       updatedAt: nowIso
@@ -178,16 +179,20 @@ export async function onRequestPost(context) {
       promoCode: disc.appliedCode,
       freeDelivery: Boolean(disc.freeDelivery),
       total: disc.finalTotal,
-      status: 'Pending',
+      paymentVerified: false,
+      status: 'Awaiting Payment',
       date: new Date().toLocaleString('en-KE'),
       createdAt: nowIso,
       updatedAt: nowIso
     };
   }
 
-  const revTs = String(9999999999999 - Date.now()).padStart(13, '0');
-  await env.DB.put('id:' + id, JSON.stringify(record));
-  await env.DB.put('rec:' + revTs + ':' + id, id);
+  if (Number(record.total || 0) <= 0) {
+    return json({ error: 'Items without a fixed price must be requested via the Inquiry Inbox or WhatsApp.' }, 400);
+  }
+
+  // Unpaid checkout session only (24h expiry). Indexed into active orders ONLY after PayHero verifies M-Pesa payment.
+  await env.DB.put('id:' + id, JSON.stringify(record), { expirationTtl: 86400 });
 
   return json({
     ok: true,
@@ -200,6 +205,7 @@ export async function onRequestPost(context) {
     balance: record.balance,
     total: record.total,
     status: record.status,
+    paymentVerified: false,
     createdAt: record.createdAt
   }, 201);
 }

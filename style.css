@@ -2144,3 +2144,143 @@ html, body { max-width: 100%; overflow-x: clip; }
 }
 .sh-book-secondary-btn:hover { background: #fff0f6; color: #880e4f; transform: translateY(-2px); }
 .sh-hamburger-float.is-scrolled::after { top: -16px; right: -16px; width: 88px; height: 88px; }
+
+
+/* sh-payment-v3-ux */
+
+.mpesa-wait-card.is-error-state {
+  border-color: #fda4af;
+  box-shadow: 0 28px 70px rgba(136, 14, 79, 0.3), 0 0 0 6px rgba(255, 228, 236, 0.45);
+}
+.sh-pay-cancel-link {
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px 14px;
+  background: transparent;
+  border: 1.5px solid #f8bbd0;
+  border-radius: 999px;
+  color: #9d4567;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.sh-pay-cancel-link:hover { background: #fff0f6; color: #ad1457; }
+.sh-error-view { text-align: center; padding: 6px 2px 2px; animation: shModalPop 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+.sh-err-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+.sh-err-badge.tone-rose { background: #ffe4ec; color: #be185d; }
+.sh-err-badge.tone-amber { background: #fef3c7; color: #b45309; }
+.sh-err-badge.tone-plum { background: #f3e8ff; color: #7e22ce; }
+.sh-err-icon-wrap {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 24px rgba(190, 24, 93, 0.16);
+}
+.sh-err-icon-wrap.tone-rose { background: linear-gradient(135deg, #fff1f5, #ffe4ec); color: #db2777; border: 2px solid #fbcfe8; }
+.sh-err-icon-wrap.tone-amber { background: linear-gradient(135deg, #fffbeb, #fef3c7); color: #d97706; border: 2px solid #fde68a; }
+.sh-err-icon-wrap.tone-plum { background: linear-gradient(135deg, #faf5ff, #f3e8ff); color: #7e22ce; border: 2px solid #e9d5ff; }
+.sh-err-title { font-family: 'Fredoka One', cursive; font-size: 1.4rem; color: #880e4f; margin: 0 0 8px; }
+.sh-err-desc { font-size: 0.88rem; color: #5b3a4a; line-height: 1.55; margin: 0 0 14px; }
+.sh-err-phone-box { text-align: left; margin-bottom: 12px; background: #fff7fa; border: 1.5px solid #fbcfe8; border-radius: 14px; padding: 10px 12px; }
+.sh-err-phone-box label { display: block; font-size: 0.76rem; font-weight: 700; color: #9d174d; margin-bottom: 5px; }
+.sh-err-phone-box input { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1.5px solid #f48fb1; font-size: 0.92rem; color: #2d1620; outline: none; }
+.sh-err-phone-box input:focus { border-color: #d81b60; box-shadow: 0 0 0 3px rgba(216, 27, 96, 0.14); }
+
+/* Clean Verified Thank You Card & Essential Post-Payment Controls */
+.thank-you-card {
+  max-width: 440px;
+  padding: 28px 22px 22px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  border-radius: 28px;
+}
+.sh-verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+  color: #166534;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  margin-bottom: 10px;
+}
+.sh-ty-receipt-box {
+  background: #ffffff;
+  border: 1.5px solid #ffd6e5;
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin: 12px 0;
+  text-align: left;
+  box-shadow: 0 8px 20px rgba(216, 27, 96, 0.08);
+}
+.sh-ty-row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 0.84rem; border-bottom: 1px dashed #fce4ec; }
+.sh-ty-row:last-child { border-bottom: none; }
+.sh-ty-row span:first-child { color: #8c5c70; font-weight: 600; }
+.sh-ty-row strong { color: #2d1620; text-align: right; }
+.sh-ty-actions { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+.sh-ty-dl-btn {
+  width: 100%;
+  padding: 13px 18px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #d81b60 0%, #8e24aa 100%);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.94rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(216, 27, 96, 0.32);
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+.sh-ty-dl-btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+.sh-ty-wa-btn {
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(18, 140, 126, 0.26);
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+.sh-ty-wa-btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
+.sh-ty-legal-note { font-size: 0.74rem; color: #7e5768; line-height: 1.45; margin-top: 8px; text-align: center; }
+
+/* Track Scenario Error Card */
+.sh-track-error-card {
+  margin-top: 14px;
+  background: linear-gradient(160deg, #ffffff 0%, #fff4f8 100%);
+  border: 2px solid #f8bbd0;
+  border-radius: 22px;
+  padding: 20px 18px;
+  text-align: center;
+  box-shadow: 0 12px 28px rgba(216, 27, 96, 0.1);
+}
+.sh-track-error-card h4 { font-family: 'Fredoka One', cursive; color: #ad1457; font-size: 1.2rem; margin: 6px 0; }
+.sh-track-error-card p { font-size: 0.87rem; color: #5b3a4a; line-height: 1.5; margin-bottom: 14px; }

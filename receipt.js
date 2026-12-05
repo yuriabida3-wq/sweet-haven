@@ -117,6 +117,7 @@
       deposit: deposit,
       balance: balance,
       mpesaReceipt: String(rec.mpesaReceipt || ''),
+      paymentVerified: rec.paymentVerified !== undefined ? Boolean(rec.paymentVerified) : ['Paid', 'Deposit Paid', 'Confirmed', 'Completed'].includes(String(rec.status || '')),
       trackUrl: String(
         rec.trackUrl ||
           (window.location.origin + '/track.html?id=' + encodeURIComponent(id))
@@ -658,6 +659,10 @@
     const rec = typeof idOrRecord === 'string' ? get(idOrRecord) : normalizeRecord(idOrRecord);
     if (!rec) {
       alert('Receipt data not ready yet. Please refresh and try again.');
+      return false;
+    }
+    if (Number(rec.total || 0) > 0 && (rec.paymentVerified === false || rec.status === 'Awaiting Payment')) {
+      alert('Your official receipt is unlocked once M-Pesa payment is verified.');
       return false;
     }
     const safeId = rec.id.replace(/[^a-zA-Z0-9_-]/g, '');
