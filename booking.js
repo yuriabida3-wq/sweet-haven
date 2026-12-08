@@ -416,7 +416,9 @@ function closeThankYou() {
   if (ty) ty.style.display = 'none';
 }
 
+let isSubmittingBooking = false;
 async function submitBooking() {
+  if (isSubmittingBooking) return;
   const q = computeBookingQuote();
   const pkg = q.pkg;
   const name = (document.getElementById('bkName').value || '').trim();
@@ -469,6 +471,14 @@ async function submitBooking() {
     date: new Date().toLocaleString()
   };
 
+  const bkBtn = document.querySelector('button[onclick*="submitBooking"]');
+  isSubmittingBooking = true;
+  if (bkBtn) {
+    bkBtn.dataset.origText = bkBtn.textContent;
+    bkBtn.textContent = 'Sending Deposit Prompt...';
+    bkBtn.classList.add('sh-btn-busy');
+    bkBtn.disabled = true;
+  }
   try {
     const res = await fetch('/api/orders', {
       method: 'POST',
@@ -489,6 +499,13 @@ async function submitBooking() {
   } catch (_) {
     alert('Network error connecting to Sweet Haven booking checkout. Please try again.');
     return;
+  } finally {
+    isSubmittingBooking = false;
+    if (bkBtn) {
+      bkBtn.textContent = bkBtn.dataset.origText || 'Submit & Pay Deposit';
+      bkBtn.classList.remove('sh-btn-busy');
+      bkBtn.disabled = false;
+    }
   }
 
   const enriched = Object.assign({}, record, {
@@ -559,6 +576,7 @@ async function startBookingMpesaWaiting(bookingId, phone, depositAmount, fullRec
     phone: phone,
     amount: depositAmount,
     kind: 'booking',
+    recordSnapshot: fullRecord,
     depositPercent: (fullRecord && fullRecord.depositPercent) ? fullRecord.depositPercent : (BOOKING_CFG.depositPercent || 50),
     onPaid: function (sd) {
       const finalRecord = Object.assign({}, fullRecord, {
@@ -582,6 +600,27 @@ async function startBookingMpesaWaiting(bookingId, phone, depositAmount, fullRec
 
 document.addEventListener('DOMContentLoaded', function () {
   spawnCloudOrbs();
+  if (window.SweetHavenPayUI && window.SweetHavenPayUI.checkPendingRecovery) {
+    window.SweetHavenPayUI.checkPendingRecovery('booking', function (draft, sd) {
+      const finalRecord = Object.assign({}, draft.record || {}, {
+        id: draft.orderId,
+        phone: sd.verifiedPhone || draft.phone,
+        status: sd.status || 'Deposit Paid',
+        paymentVerified: true,
+        mpesaReceipt: sd.mpesaReceipt || ''
+      });
+      try {
+        const bookings = JSON.parse(localStorage.getItem('sweetHavenBookings') || '[]');
+        if (!bookings.some(b => b.id === finalRecord.id)) {
+          bookings.push(finalRecord);
+          localStorage.setItem('sweetHavenBookings', JSON.stringify(bookings));
+        }
+      } catch (_) {}
+      if (window.SweetHavenReceipt) window.SweetHavenReceipt.save(finalRecord);
+      renderVerifiedBookingSummary(finalRecord);
+      playCelebration();
+    });
+  }
   if (window.SweetHavenPromo) {
     window.SweetHavenPromo.loadSettings(function (s) {
       applyCloudBookingSettings(s);

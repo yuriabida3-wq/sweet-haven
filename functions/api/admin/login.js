@@ -1,4 +1,4 @@
-import { json, safeEqual, signToken, sameOriginOk } from '../_utils.js';
+import { json, safeEqual, signToken, sameOriginOk, safeJsonParse } from '../_utils.js';
 
 export async function onRequestPost(context) {
     const { request, env } = context;
@@ -11,7 +11,7 @@ export async function onRequestPost(context) {
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
     const rlKey = 'rl:' + ip;
     const rlRaw = await env.DB.get(rlKey);
-    const rl = rlRaw ? JSON.parse(rlRaw) : { count: 0 };
+    const rl = safeJsonParse(rlRaw, { count: 0 }) || { count: 0 };
     if (rl.count >= 5) {
         return json({ error: 'Too many failed attempts. Try again in 15 minutes.' }, 429);
     }

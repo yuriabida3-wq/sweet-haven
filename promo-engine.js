@@ -441,6 +441,32 @@
 
 /* sh-pay-ui-module */
 (function (global) {
+  const PENDING_KEY = 'sh_pending_checkout_v1';
+
+  // Global crash & storage resilience guard
+  const safe = {
+    getJson: function (key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) { return fallback; }
+    },
+    setJson: function (key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+    },
+    remove: function (key) {
+      try { localStorage.removeItem(key); } catch (_) {}
+    }
+  };
+
+  if (!global.__shCrashGuardBound) {
+    global.__shCrashGuardBound = true;
+    global.addEventListener('unhandledrejection', function (e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    });
+  }
+  global.SweetHavenSafe = safe;
+
   function esc(str) {
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -462,147 +488,85 @@
     const customMsg = opts && opts.message ? esc(opts.message) : '';
     const map = {
       CANCELLED: {
-        badge: 'PROMPT CANCELLED',
-        tone: 'rose',
-        icon: ICONS.cancel,
+        badge: 'PROMPT CANCELLED', tone: 'rose', icon: ICONS.cancel,
         title: 'Payment Prompt Cancelled',
-        desc: 'You cancelled or closed the M-Pesa PIN popup on ' + (phone || 'your phone') + '. No money was deducted and no order was placed.',
-        primaryText: 'Resend M-Pesa Prompt',
-        secondaryText: 'Use Different Number',
-        secondaryMode: 'edit-phone',
-        showPhoneEdit: false
+        desc: 'You closed the M-Pesa PIN popup on ' + (phone || 'your phone') + '. No money was deducted and no order was placed.',
+        primaryText: 'Resend M-Pesa Prompt', secondaryText: 'Use Different Number', secondaryMode: 'edit-phone', showPhoneEdit: false
       },
       INSUFFICIENT_FUNDS: {
-        badge: 'INSUFFICIENT BALANCE',
-        tone: 'amber',
-        icon: ICONS.wallet,
+        badge: 'INSUFFICIENT BALANCE', tone: 'amber', icon: ICONS.wallet,
         title: 'Insufficient M-Pesa Balance',
-        desc: 'Your M-Pesa account could not cover KSh ' + amt + '. Top up your line or enter a different M-Pesa number below to complete checkout.',
-        primaryText: 'Retry Payment Now',
-        secondaryText: 'Try Another Number',
-        secondaryMode: 'edit-phone',
-        showPhoneEdit: false
+        desc: 'Your M-Pesa balance could not cover KSh ' + amt + '. Top up or switch to another M-Pesa number below.',
+        primaryText: 'Retry Payment Now', secondaryText: 'Try Another Number', secondaryMode: 'edit-phone', showPhoneEdit: false
       },
       WRONG_PIN: {
-        badge: 'INCORRECT M-PESA PIN',
-        tone: 'rose',
-        icon: ICONS.lock,
+        badge: 'INCORRECT M-PESA PIN', tone: 'rose', icon: ICONS.lock,
         title: 'Incorrect M-Pesa PIN',
-        desc: 'The M-Pesa PIN entered was incorrect. Double-check your PIN carefully (to keep your SIM safe) and request a fresh prompt.',
-        primaryText: 'Send Fresh Prompt',
-        secondaryText: 'Change Phone Number',
-        secondaryMode: 'edit-phone',
-        showPhoneEdit: false
+        desc: 'The M-Pesa PIN entered was incorrect. Check your PIN carefully so your SIM stays safe, then retry.',
+        primaryText: 'Send Fresh Prompt', secondaryText: 'Change Phone Number', secondaryMode: 'edit-phone', showPhoneEdit: false
       },
       TIMEOUT: {
-        badge: 'PROMPT TIMED OUT',
-        tone: 'plum',
-        icon: ICONS.clock,
+        badge: 'PROMPT TIMED OUT', tone: 'plum', icon: ICONS.clock,
         title: 'M-Pesa Prompt Expired',
-        desc: 'Safaricom waited for confirmation on ' + (phone || 'your phone') + ' but the window timed out. Already entered your PIN? Verify status first so you are not charged twice.',
-        primaryText: 'Resend Fresh Prompt',
-        secondaryText: 'I Already Paid - Verify Status',
-        secondaryMode: 'verify-status',
-        showPhoneEdit: false
+        desc: 'Safaricom timed out waiting for PIN entry on ' + (phone || 'your phone') + '. Already paid via M-Pesa SMS? Tap Verify Status first before resending.',
+        primaryText: 'Resend Fresh Prompt', secondaryText: 'I Already Paid - Verify Status', secondaryMode: 'verify-status', showPhoneEdit: false
       },
       INVALID_NUMBER: {
-        badge: 'CHECK PHONE NUMBER',
-        tone: 'rose',
-        icon: ICONS.phone,
+        badge: 'CHECK PHONE NUMBER', tone: 'rose', icon: ICONS.phone,
         title: 'Invalid M-Pesa Number',
-        desc: customMsg || 'Safaricom M-Pesa could not reach that number. Enter an active Kenyan Safaricom number (e.g. 0712345678) below.',
-        primaryText: 'Send Prompt to This Number',
-        secondaryText: '',
-        secondaryMode: '',
-        showPhoneEdit: true
+        desc: customMsg || 'Safaricom M-Pesa could not reach that number. Enter an active Kenyan Safaricom number below.',
+        primaryText: 'Send Prompt to This Number', secondaryText: '', secondaryMode: '', showPhoneEdit: true
       },
       AMOUNT_MISMATCH: {
-        badge: 'INCOMPLETE PAYMENT',
-        tone: 'amber',
-        icon: ICONS.wallet,
+        badge: 'INCOMPLETE PAYMENT', tone: 'amber', icon: ICONS.wallet,
         title: 'Payment Amount Mismatch',
         desc: customMsg || ('Received payment did not match the required KSh ' + amt + '. Re-verify status or retry full payment.'),
-        primaryText: 'Retry Full Amount',
-        secondaryText: 'Verify Payment Status',
-        secondaryMode: 'verify-status',
-        showPhoneEdit: false
+        primaryText: 'Retry Full Amount', secondaryText: 'Verify Payment Status', secondaryMode: 'verify-status', showPhoneEdit: false
       },
       GATEWAY_TIMEOUT: {
-        badge: 'GATEWAY DELAY',
-        tone: 'plum',
-        icon: ICONS.wifi,
+        badge: 'GATEWAY DELAY', tone: 'plum', icon: ICONS.wifi,
         title: 'M-Pesa Gateway Delayed',
-        desc: 'The network took too long to respond. If a prompt still appeared on your phone and you paid, tap Verify Status below.',
-        primaryText: 'Resend M-Pesa Prompt',
-        secondaryText: 'Check If Already Paid',
-        secondaryMode: 'verify-status',
-        showPhoneEdit: false
+        desc: 'Connection took too long to respond. If a prompt arrived on your phone and you entered your PIN, tap Check If Already Paid.',
+        primaryText: 'Resend M-Pesa Prompt', secondaryText: 'Check If Already Paid', secondaryMode: 'verify-status', showPhoneEdit: false
       },
       NETWORK_ERROR: {
-        badge: 'CONNECTION LOST',
-        tone: 'plum',
-        icon: ICONS.wifi,
-        title: 'Network Connection Issue',
-        desc: 'Could not reach Sweet Haven checkout servers. Check your mobile data or Wi-Fi and verify status or retry.',
-        primaryText: 'Try Again',
-        secondaryText: 'Check Payment Status',
-        secondaryMode: 'verify-status',
-        showPhoneEdit: false
+        badge: 'OFFLINE / CONNECTION LOST', tone: 'plum', icon: ICONS.wifi,
+        title: 'Connection Interrupted',
+        desc: 'Your internet went offline. If you already completed M-Pesa on your phone, we will automatically verify once your data reconnects.',
+        primaryText: 'Try Again', secondaryText: 'Check Payment Status', secondaryMode: 'verify-status', showPhoneEdit: false
       },
       RATE_LIMIT: {
-        badge: 'TOO MANY ATTEMPTS',
-        tone: 'amber',
-        icon: ICONS.clock,
+        badge: 'TOO MANY ATTEMPTS', tone: 'amber', icon: ICONS.clock,
         title: 'Please Wait a Moment',
-        desc: customMsg || 'Too many payment requests were sent in a short time. Wait 1 to 2 minutes before trying again.',
-        primaryText: 'Check Payment Status',
-        secondaryText: 'Close',
-        secondaryMode: 'close',
-        showPhoneEdit: false
+        desc: customMsg || 'Too many payment attempts were sent briefly. Wait 1 to 2 minutes before retrying.',
+        primaryText: 'Check Payment Status', secondaryText: 'Close', secondaryMode: 'close', showPhoneEdit: false
       },
       SESSION_EXPIRED: {
-        badge: 'SESSION EXPIRED',
-        tone: 'plum',
-        icon: ICONS.clock,
+        badge: 'SESSION EXPIRED', tone: 'plum', icon: ICONS.clock,
         title: 'Checkout Session Expired',
-        desc: 'This checkout session is no longer active. Please return to checkout to submit your details fresh.',
-        primaryText: 'Back to Checkout',
-        secondaryText: '',
-        secondaryMode: '',
-        isCloseOnly: true,
-        showPhoneEdit: false
+        desc: 'This checkout session expired. Please return to checkout and submit your order fresh.',
+        primaryText: 'Back to Checkout', secondaryText: '', secondaryMode: '', isCloseOnly: true, showPhoneEdit: false
       },
       GATEWAY_REJECTED: {
-        badge: 'PROMPT NOT SENT',
-        tone: 'rose',
-        icon: ICONS.phone,
+        badge: 'PROMPT NOT SENT', tone: 'rose', icon: ICONS.phone,
         title: 'Could Not Trigger M-Pesa',
-        desc: customMsg || 'M-Pesa declined to send the prompt right now. Confirm your phone number is registered on M-Pesa and try again.',
-        primaryText: 'Retry Payment',
-        secondaryText: 'Edit Phone Number',
-        secondaryMode: 'edit-phone',
-        showPhoneEdit: false
+        desc: customMsg || 'M-Pesa declined to send the prompt right now. Confirm your line is registered on M-Pesa and try again.',
+        primaryText: 'Retry Payment', secondaryText: 'Edit Phone Number', secondaryMode: 'edit-phone', showPhoneEdit: false
       }
     };
     return map[code] || {
-      badge: 'PAYMENT UNVERIFIED',
-      tone: 'rose',
-      icon: ICONS.cancel,
+      badge: 'PAYMENT UNVERIFIED', tone: 'rose', icon: ICONS.cancel,
       title: 'Payment Not Completed',
-      desc: customMsg || 'Your M-Pesa payment was not completed. No funds were charged and no order was passed.',
-      primaryText: 'Try Payment Again',
-      secondaryText: 'Edit Phone Number',
-      secondaryMode: 'edit-phone',
-      showPhoneEdit: false
+      desc: customMsg || 'Your M-Pesa payment was not completed. No funds were deducted and no order was passed.',
+      primaryText: 'Try Payment Again', secondaryText: 'Edit Phone Number', secondaryMode: 'edit-phone', showPhoneEdit: false
     };
   }
 
   let activePoll = null;
+  let onlineHandler = null;
   function clearActivePoll() {
-    if (activePoll) {
-      clearInterval(activePoll);
-      activePoll = null;
-    }
+    if (activePoll) { clearInterval(activePoll); activePoll = null; }
+    if (onlineHandler) { global.removeEventListener('online', onlineHandler); onlineHandler = null; }
   }
 
   function runCheckout(opts) {
@@ -637,6 +601,16 @@
     const kind = opts.kind === 'booking' ? 'booking' : 'order';
     const depPct = Number(opts.depositPercent || 50);
 
+    safe.setJson(PENDING_KEY, {
+      orderId: orderId,
+      kind: kind,
+      phone: currentPhone,
+      amount: amount,
+      depositPercent: depPct,
+      record: opts.recordSnapshot || null,
+      ts: Date.now()
+    });
+
     function setSteps(s1, s2, s3) {
       if (step1) step1.className = 'mpesa-step ' + s1;
       if (step2) step2.className = 'mpesa-step ' + s2;
@@ -654,26 +628,21 @@
       waitModal.classList.add('open');
     }
 
-    function closeAll() {
+    function closeAll(keepDraft) {
       clearActivePoll();
+      if (!keepDraft) safe.remove(PENDING_KEY);
       waitModal.classList.remove('open');
       if (typeof opts.onCancel === 'function') opts.onCancel();
     }
 
     function showScenarioError(code, message) {
-      clearActivePoll();
+      if (activePoll) { clearInterval(activePoll); activePoll = null; }
       const meta = getScenarioMeta(code, { amount: amount, phone: currentPhone, message: message });
       if (card) card.classList.add('is-error-state');
       if (activeView) activeView.style.display = 'none';
       if (errorView) errorView.style.display = 'block';
-      if (errBadge) {
-        errBadge.textContent = meta.badge;
-        errBadge.className = 'sh-err-badge tone-' + meta.tone;
-      }
-      if (errIcon) {
-        errIcon.innerHTML = meta.icon;
-        errIcon.className = 'sh-err-icon-wrap tone-' + meta.tone;
-      }
+      if (errBadge) { errBadge.textContent = meta.badge; errBadge.className = 'sh-err-badge tone-' + meta.tone; }
+      if (errIcon) { errIcon.innerHTML = meta.icon; errIcon.className = 'sh-err-icon-wrap tone-' + meta.tone; }
       if (errTitle) errTitle.textContent = meta.title;
       if (errDesc) errDesc.textContent = meta.desc;
       if (errPhoneWrap) errPhoneWrap.style.display = meta.showPhoneEdit ? 'block' : 'none';
@@ -682,11 +651,11 @@
       if (errPrimaryBtn) {
         errPrimaryBtn.textContent = meta.primaryText;
         errPrimaryBtn.onclick = function () {
-          if (meta.isCloseOnly) { closeAll(); return; }
+          if (meta.isCloseOnly) { closeAll(false); return; }
           if (errPhoneWrap && errPhoneWrap.style.display !== 'none' && errPhoneInput) {
             const nextPhone = errPhoneInput.value.trim();
             if (nextPhone.replace(/\D/g, '').length < 9) {
-              errDesc.textContent = 'Please enter a valid 10-digit Kenyan phone number (e.g. 0712345678).';
+              errDesc.textContent = 'Enter a valid Kenyan M-Pesa mobile number (07XX XXX XXX).';
               errPhoneInput.focus();
               return;
             }
@@ -708,14 +677,11 @@
               checkOnce(true);
             } else if (meta.secondaryMode === 'edit-phone') {
               if (errPhoneWrap) errPhoneWrap.style.display = 'block';
-              if (errPhoneInput) {
-                errPhoneInput.value = currentPhone;
-                errPhoneInput.focus();
-              }
+              if (errPhoneInput) { errPhoneInput.value = currentPhone; errPhoneInput.focus(); }
               if (errPrimaryBtn) errPrimaryBtn.textContent = 'Send Prompt to New Number';
               errSecondaryBtn.style.display = 'none';
             } else {
-              closeAll();
+              closeAll(false);
             }
           };
         } else {
@@ -723,7 +689,7 @@
         }
       }
 
-      if (errCloseBtn) errCloseBtn.onclick = closeAll;
+      if (errCloseBtn) errCloseBtn.onclick = function () { closeAll(code === 'NETWORK_ERROR' || code === 'TIMEOUT'); };
       waitModal.classList.add('open');
     }
 
@@ -733,19 +699,19 @@
         const sd = await sr.json().catch(function () { return {}; });
         if (!sr.ok) {
           if (sr.status === 404) {
+            safe.remove(PENDING_KEY);
             showScenarioError('SESSION_EXPIRED', sd.error);
             return true;
           }
-          if (fromManualCheck) {
-            showScenarioError('NETWORK_ERROR', sd.error);
-          }
+          if (fromManualCheck) showScenarioError('NETWORK_ERROR', sd.error);
           return false;
         }
         if (sd.paid) {
           clearActivePoll();
+          safe.remove(PENDING_KEY);
           setSteps('is-done', 'is-done', 'is-done');
           if (titleEl) titleEl.textContent = 'Payment Verified!';
-          if (msgEl) msgEl.textContent = 'Confirmation received. Preparing your receipt...';
+          if (msgEl) msgEl.textContent = 'Confirmation received. Unlocking your receipt...';
           setTimeout(function () {
             waitModal.classList.remove('open');
             if (typeof opts.onPaid === 'function') opts.onPaid(Object.assign({}, sd, { verifiedPhone: currentPhone }));
@@ -757,7 +723,7 @@
           return true;
         }
         if (fromManualCheck && msgEl) {
-          msgEl.textContent = 'Still waiting for Safaricom M-Pesa confirmation on ' + currentPhone + '. Enter your PIN if the popup is open.';
+          msgEl.textContent = 'Still waiting for Safaricom M-Pesa confirmation on ' + currentPhone + '.';
         }
       } catch (_) {
         if (fromManualCheck) showScenarioError('NETWORK_ERROR', 'Unable to verify right now. Check your connection.');
@@ -765,10 +731,17 @@
       return false;
     }
 
+    // Re-check automatically if user drops offline and reconnects
+    clearActivePoll();
+    onlineHandler = function () {
+      if (waitModal.classList.contains('open')) checkOnce(true);
+    };
+    global.addEventListener('online', onlineHandler);
+
     async function initiateStk() {
-      clearActivePoll();
+      if (activePoll) { clearInterval(activePoll); activePoll = null; }
       showWaiting();
-      if (cancelBtn) cancelBtn.onclick = closeAll;
+      if (cancelBtn) cancelBtn.onclick = function () { closeAll(false); };
       if (checkBtn) checkBtn.onclick = function () { checkOnce(true); };
 
       try {
@@ -784,6 +757,7 @@
         }
         if (data.alreadyPaid) {
           clearActivePoll();
+          safe.remove(PENDING_KEY);
           waitModal.classList.remove('open');
           if (typeof opts.onPaid === 'function') opts.onPaid(Object.assign({}, data, { paid: true, verifiedPhone: currentPhone }));
           return;
@@ -807,8 +781,27 @@
     initiateStk();
   }
 
+  async function checkPendingRecovery(kind, onPaidRecovered) {
+    const draft = safe.getJson(PENDING_KEY, null);
+    if (!draft || !draft.orderId || draft.kind !== kind) return;
+    if (Date.now() - Number(draft.ts || 0) > 2 * 3600 * 1000) {
+      safe.remove(PENDING_KEY);
+      return;
+    }
+    try {
+      const res = await fetch('/api/pay/status?id=' + encodeURIComponent(draft.orderId), { cache: 'no-store' });
+      if (res.status === 404) { safe.remove(PENDING_KEY); return; }
+      const sd = await res.json().catch(function () { return {}; });
+      if (sd && sd.paid) {
+        safe.remove(PENDING_KEY);
+        if (typeof onPaidRecovered === 'function') onPaidRecovered(draft, sd);
+      }
+    } catch (_) {}
+  }
+
   global.SweetHavenPayUI = {
     runCheckout: runCheckout,
-    clearActivePoll: clearActivePoll
+    clearActivePoll: clearActivePoll,
+    checkPendingRecovery: checkPendingRecovery
   };
 })(window);

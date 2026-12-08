@@ -8,10 +8,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="preload" as="style" href="style.css?v=20261205a">
-    <link rel="preload" as="image" href="poster.webp?v=20261205a">
+    <link rel="preload" as="style" href="style.css?v=20261207a">
+    <link rel="preload" as="image" href="poster.webp?v=20261207a">
     <link rel="preload" as="fetch" href="/api/settings" crossorigin>
-    <link rel="stylesheet" href="style.css?v=20261205a">
+    <link rel="stylesheet" href="style.css?v=20261207a">
     <style>
         :root {
             --plum: #6a1b9a;
@@ -568,7 +568,7 @@ html, body { max-width: 100%; overflow-x: clip; }
                     </div>
                 </div>
                 <div class="bk-poster-frame">
-                    <img src="poster.webp?v=20261205a" onerror="this.onerror=null;this.src='logo3.webp';" alt="Sweet Haven Live Cotton Candy Station" fetchpriority="high" decoding="async">
+                    <img src="poster.webp?v=20261207a" onerror="this.onerror=null;this.src='logo3.webp';" alt="Sweet Haven Live Cotton Candy Station" fetchpriority="high" decoding="async">
                 </div>
             </div>
         </header>
@@ -579,54 +579,31 @@ html, body { max-width: 100%; overflow-x: clip; }
 
             <div id="bkDealsBannerWrap" style="margin-bottom:18px;"></div>
             <div class="bk-packages-grid" id="packagesGrid">
-                <div class="pkg-tile" data-pkg="mini" onclick="selectPackage('mini')">
-                    <div>
-                        <span class="pkg-pill">Mini Sweet</span>
-                        <div class="pkg-title">Up to 10 guests</div>
-                        <div class="pkg-price-pill">KSh 4,000</div>
-                    </div>
-                    <div class="pkg-hours">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                        <span>Live station up to 1.5 hours</span>
-                    </div>
-                </div>
-
-                <div class="pkg-tile selected" data-pkg="little" onclick="selectPackage('little')">
-                    <div>
-                        <span class="pkg-pill">Little Sweet</span>
-                        <div class="pkg-title">Up to 20 guests</div>
-                        <div class="pkg-price-pill">KSh 6,000</div>
-                    </div>
-                    <div class="pkg-hours">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                        <span>Live station up to 3 hours</span>
-                    </div>
-                </div>
-
-                <div class="pkg-tile" data-pkg="treat" onclick="selectPackage('treat')">
-                    <div>
-                        <span class="pkg-pill">Sweet Treat</span>
-                        <div class="pkg-title">Up to 40 guests</div>
-                        <div class="pkg-price-pill">KSh 9,500</div>
-                    </div>
-                    <div class="pkg-hours">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                        <span>Live station up to 3 hours</span>
-                    </div>
-                </div>
-
-                <div class="pkg-tile" data-pkg="celebration" onclick="selectPackage('celebration')">
-                    <div>
-                        <span class="pkg-pill">Sweet Celebration</span>
-                        <div class="pkg-title">Up to 60 guests</div>
-                        <div class="pkg-price-pill">KSh 13,000</div>
-                    </div>
-                    <div class="pkg-hours">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                        <span>Live station up to 3 hours</span>
-                    </div>
-                </div>
-            </div>
+<div class="sh-skeleton-pkg" aria-hidden="true">
+  <div class="sh-skeleton-line w-60 sh-skel-shimmer"></div>
+  <div class="sh-skeleton-line w-80 sh-skel-shimmer"></div>
+  <div class="sh-skeleton-pill sh-skel-shimmer"></div>
+  <div class="sh-skeleton-line w-95 sh-skel-shimmer"></div>
+</div>
+<div class="sh-skeleton-pkg" aria-hidden="true">
+  <div class="sh-skeleton-line w-60 sh-skel-shimmer"></div>
+  <div class="sh-skeleton-line w-80 sh-skel-shimmer"></div>
+  <div class="sh-skeleton-pill sh-skel-shimmer"></div>
+  <div class="sh-skeleton-line w-95 sh-skel-shimmer"></div>
+</div>
+<div class="sh-skeleton-pkg" aria-hidden="true">
+  <div class="sh-skeleton-line w-60 sh-skel-shimmer"></div>
+  <div class="sh-skeleton-line w-80 sh-skel-shimmer"></div>
+  <div class="sh-skeleton-pill sh-skel-shimmer"></div>
+  <div class="sh-skeleton-line w-95 sh-skel-shimmer"></div>
+</div>
+<div class="sh-skeleton-pkg" aria-hidden="true">
+  <div class="sh-skeleton-line w-60 sh-skel-shimmer"></div>
+  <div class="sh-skeleton-line w-80 sh-skel-shimmer"></div>
+  <div class="sh-skeleton-pill sh-skel-shimmer"></div>
+  <div class="sh-skeleton-line w-95 sh-skel-shimmer"></div>
+</div>
+</div>
 
             <div class="duration-ribbon">
                 For Little Sweet, Sweet Treat and Sweet Celebration, Live station service is up to 3 hours.
@@ -705,12 +682,12 @@ html, body { max-width: 100%; overflow-x: clip; }
 
                     <div class="form-group">
                         <label for="bkName">Your Full Name</label>
-                        <input type="text" id="bkName" class="form-input" placeholder="e.g., Mary Wanjiku" required>
+                        <input type="text" id="bkName" class="form-input" placeholder="Full name for this reservation" required>
                     </div>
 
                     <div class="form-group">
                         <label for="bkPhone">WhatsApp / Phone Number</label>
-                        <input type="tel" id="bkPhone" class="form-input" placeholder="e.g., 0712 345 678" required>
+                        <input type="tel" id="bkPhone" class="form-input" placeholder="Safaricom M-Pesa number (07XX XXX XXX)" required>
                     </div>
 
                     <div class="form-group">
@@ -720,7 +697,7 @@ html, body { max-width: 100%; overflow-x: clip; }
 
                     <div class="form-group">
                         <label for="bkEventType">Celebration Type &amp; Celebrant Name</label>
-                        <input type="text" id="bkEventType" class="form-input" placeholder="e.g., Birthday for Liam" required>
+                        <input type="text" id="bkEventType" class="form-input" placeholder="Celebration type (Birthday, Wedding, School Fair)" required>
                     </div>
 
                     <div class="form-group">
@@ -733,7 +710,7 @@ html, body { max-width: 100%; overflow-x: clip; }
 
                     <div class="form-group">
                         <label for="bkVenue">Exact Venue / Estate</label>
-                        <input type="text" id="bkVenue" class="form-input" placeholder="e.g., Kanduyi Gardens, Bungoma" required>
+                        <input type="text" id="bkVenue" class="form-input" placeholder="Venue name, estate, or nearest landmark" required>
                     </div>
 
                     <div class="form-group">
@@ -743,7 +720,7 @@ html, body { max-width: 100%; overflow-x: clip; }
 
                     <div class="form-group">
                         <label for="bkColors">Preferred Cotton Candy Colours / Theme</label>
-                        <input type="text" id="bkColors" class="form-input" placeholder="e.g., Pastel Pink &amp; Sky Blue" value="Pink &amp; Blue">
+                        <input type="text" id="bkColors" class="form-input" placeholder="Preferred cotton candy theme colors" value="Pink &amp; Blue">
                     </div>
 
                     <div class="quote-card">
@@ -760,7 +737,7 @@ html, body { max-width: 100%; overflow-x: clip; }
                             <div class="modal-promo-box" id="bkPromoBox" style="margin:8px 0 10px;">
                     <label for="bkPromoInput" style="display:block;font-size:0.78rem;font-weight:700;color:#ad1457;margin-bottom:4px;">Event Promo Code (Optional)</label>
                     <div class="modal-promo-row">
-                        <input type="text" id="bkPromoInput" class="form-input" placeholder="Enter event promo code" style="margin:0;">
+                        <input type="text" id="bkPromoInput" class="form-input" placeholder="Enter event promo code (optional)" style="margin:0;">
                         <button type="button" id="bkPromoApplyBtn" onclick="recalcBooking()" class="modal-promo-btn">Apply</button>
                     </div>
                     <div id="bkPromoFeedback" style="font-size:0.78rem;margin-top:5px;"></div>
@@ -955,7 +932,7 @@ html, body { max-width: 100%; overflow-x: clip; }
                 <p id="mpesaErrDesc" class="sh-err-desc"></p>
                 <div id="mpesaErrPhoneWrap" class="sh-err-phone-box" style="display:none;">
                     <label for="mpesaErrPhoneInput">M-Pesa Phone Number (07XX or 01XX)</label>
-                    <input type="tel" id="mpesaErrPhoneInput" placeholder="e.g. 0712345678" autocomplete="tel">
+                    <input type="tel" id="mpesaErrPhoneInput" placeholder="Safaricom M-Pesa number (07XX XXX XXX)" autocomplete="tel">
                 </div>
                 <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
                     <button type="button" id="mpesaErrPrimaryBtn" class="btn btn-primary" style="width:100%;">Retry M-Pesa Prompt</button>
@@ -966,9 +943,9 @@ html, body { max-width: 100%; overflow-x: clip; }
         </div>
     </div>
 
-<script src="promo-engine.js?v=20261205a" defer></script>
-  <script src="receipt.js?v=20261205a" defer></script>
-  <script src="booking.js?v=20261205a" defer></script>
+<script src="promo-engine.js?v=20261207a" defer></script>
+  <script src="receipt.js?v=20261207a" defer></script>
+  <script src="booking.js?v=20261207a" defer></script>
 
     
     <button type="button" id="shHamburgerBtn" class="sh-hamburger-float" onclick="toggleShDrawer(true)" aria-label="Open menu" title="Menu">

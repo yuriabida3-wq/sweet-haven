@@ -1,4 +1,4 @@
-import { json, cleanText } from './_utils.js';
+import { json, cleanText, sameOriginOk, secureRefId } from './_utils.js';
 import { mergeSettings, evaluateDiscounts } from './_pricing.js';
 
 function daysBetweenTodayKenya(dateStr) {
@@ -12,6 +12,7 @@ function daysBetweenTodayKenya(dateStr) {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
+  if (!sameOriginOk(request)) return json({ error: 'Invalid request origin.' }, 403);
   if (!env.DB) return json({ error: 'Database binding (DB) not configured.' }, 503);
 
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
@@ -35,8 +36,7 @@ export async function onRequestPost(context) {
   const sc = settings.salesConfig;
 
   const prefix = kind === 'booking' ? 'SHB-' : (kind === 'merch' ? 'SHM-' : 'SH-');
-  const rawId = cleanText(body.id, 20).replace(/[^A-Za-z0-9-]/g, '');
-  const id = rawId.startsWith(prefix) ? rawId : (prefix + Math.floor(1000 + Math.random() * 9000));
+  const id = secureRefId(prefix, 6);
   const nowIso = new Date().toISOString();
   const promoCode = cleanText(body.promoCode, 24);
 

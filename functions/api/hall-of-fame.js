@@ -33,7 +33,7 @@ export async function onRequestPut({ request, env, waitUntil }) {
   if (!sameOriginOk(request)) return json({ error: 'Forbidden origin' }, 403);
   if (!env.DB) return json({ error: 'KV DB not bound' }, 503);
 
-  const secret = env.SESSION_SECRET || env.ADMIN_PASSWORD;
+  const secret = env.SESSION_SECRET;
   const session = await verifyToken(getCookie(request, 'sh_session'), secret);
   if (!session) return json({ error: 'Unauthorized' }, 401);
 

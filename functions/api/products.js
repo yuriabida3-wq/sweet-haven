@@ -1,4 +1,4 @@
-import { json, verifyToken, getCookie, sameOriginOk } from './_utils.js';
+import { json, verifyToken, getCookie, sameOriginOk, cleanText, sanitizeCatalogImage } from './_utils.js';
 
 export async function onRequestGet({ request, env, waitUntil }) {
   try {
@@ -27,7 +27,7 @@ export async function onRequestPut({ request, env, waitUntil }) {
   if (!sameOriginOk(request)) return json({ error: 'Forbidden origin' }, 403);
   if (!env.DB) return json({ error: 'KV DB not bound' }, 503);
 
-  const secret = env.SESSION_SECRET || env.ADMIN_PASSWORD;
+  const secret = env.SESSION_SECRET;
   const session = await verifyToken(getCookie(request, 'sh_session'), secret);
   if (!session) return json({ error: 'Unauthorized' }, 401);
 
@@ -35,7 +35,23 @@ export async function onRequestPut({ request, env, waitUntil }) {
     const body = await request.json();
     if (!body || !Array.isArray(body.products)) return json({ error: 'Invalid products payload' }, 400);
     if (body.products.length > 50) return json({ error: 'Too many products (max 50)' }, 400);
-    const serialized = JSON.stringify(body.products);
+    const cleanList = body.products.map((it, i) => ({
+      id: cleanText(it && it.id ? it.id : ('item-' + Date.now() + '-' + i), 32).replace(/[^A-Za-z0-9_-]/g, ''),
+      name: cleanText(it && it.name, 80) || 'Sweet Treat',
+      price: Math.max(0, Math.round(Number(it && it.price) || 0)),
+      desc: cleanText(it && it.desc, 420),
+      offer: cleanText(it && it.offer, 40),
+      image: sanitizeCatalogImage(it && it.image),
+      flavors: Array.isArray(it && it.flavors) ? it.flavors.slice(0, 16).map(f => cleanText(f, 40)).filter(Boolean) : [],
+      presets: Array.isArray(it && it.presets) ? it.presets.slice(0, 12).map(pr => ({
+        qty: Math.max(1, parseInt(pr && pr.qty, 10) || 1),
+        price: Math.max(0, Math.round(Number(pr && pr.price) || 0)),
+        label: cleanText(pr && pr.label, 50)
+      })).filter(pr => pr.price > 0) : [],
+      stock: (it && it.stock !== undefined && it.stock !== null && it.stock !== '') ? Math.max(0, parseInt(it.stock, 10) || 0) : '',
+      lowStockThreshold: (it && it.lowStockThreshold !== undefined && it.lowStockThreshold !== null && it.lowStockThreshold !== '') ? Math.max(0, parseInt(it.lowStockThreshold, 10) || 0) : ''
+    }));
+    const serialized = JSON.stringify(cleanList);
     if (new Blob([serialized]).size > 24 * 1024 * 1024) return json({ error: 'Payload exceeds 24 MB limit' }, 413);
 
     await env.DB.put('products:list', serialized);

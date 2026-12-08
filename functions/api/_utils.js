@@ -10,7 +10,30 @@ export function json(data, status = 200, extraHeaders = {}) {
 }
 
 export function cleanText(val, max = 160) {
-    return String(val == null ? '' : val).trim().slice(0, max);
+    return String(val == null ? '' : val).replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, max);
+}
+
+export function safeJsonParse(raw, fallback = null) {
+    if (typeof raw !== 'string' || !raw) return fallback;
+    try { return JSON.parse(raw); } catch (_) { return fallback; }
+}
+
+export function secureRefId(prefix, len = 6) {
+    const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const bytes = new Uint8Array(len);
+    crypto.getRandomValues(bytes);
+    let out = String(prefix || 'SH-');
+    for (let i = 0; i < len; i++) out += alphabet[bytes[i] % alphabet.length];
+    return out;
+}
+
+export function sanitizeCatalogImage(url) {
+    const val = String(url || '').trim();
+    if (!val) return '';
+    if (/^(https:\/\/|data:image\/(png|jpeg|jpg|gif|webp);base64,|logo3\.(png|webp)$|poster\.webp$|[a-zA-Z0-9_-]+\.(png|jpe?g|webp|gif)$)/i.test(val)) {
+        return val;
+    }
+    return '';
 }
 
 export function maskPhone(phone) {
@@ -25,6 +48,17 @@ export function normalizeKenyanPhone(raw) {
     if (d.startsWith('0') && d.length === 10) return '254' + d.slice(1);
     if ((d.startsWith('7') || d.startsWith('1')) && d.length === 9) return '254' + d;
     return '';
+}
+
+export async function checkRateLimit(env, bucket, ip, maxCount, ttlSeconds) {
+    if (!env.DB) return false;
+    const rlKey = 'rl:' + bucket + ':' + ip;
+    try {
+        const count = Number(await env.DB.get(rlKey)) || 0;
+        if (count >= maxCount) return true;
+        await env.DB.put(rlKey, String(count + 1), { expirationTtl: ttlSeconds });
+    } catch (_) {}
+    return false;
 }
 
 export function getPayheroAuth(env) {
@@ -79,7 +113,7 @@ export function classifyPayheroFailure(resultCode, statusStr, descStr) {
         return {
             code: 'INVALID_NUMBER',
             title: 'Invalid M-Pesa Number',
-            userMessage: 'Safaricom M-Pesa could not reach that phone number. Please enter a valid active 07XX or 01XX number.'
+            userMessage: 'Safaricom M-Pesa could not reach that phone number. Enter an active Safaricom mobile number.'
         };
     }
     return {
@@ -150,13 +184,20 @@ export function getCookie(request, name) {
 }
 
 export function sameOriginOk(request) {
+    const secFetchSite = String(request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
+    if (secFetchSite === 'cross-site') return false;
+    let reqHost = '';
+    try { reqHost = new URL(request.url).host; } catch (_) { return false; }
+
     const origin = request.headers.get('Origin');
-    if (!origin) return true;
-    try {
-        return new URL(origin).host === new URL(request.url).host;
-    } catch (_) {
-        return false;
+    if (origin) {
+        try { return new URL(origin).host === reqHost; } catch (_) { return false; }
     }
+    const referer = request.headers.get('Referer');
+    if (referer) {
+        try { return new URL(referer).host === reqHost; } catch (_) { return false; }
+    }
+    return true;
 }
 
 export async function deductStockOnce(env, record, requestUrl) {
@@ -184,7 +225,13 @@ export async function promotePaidRecordOnce(env, record, mpesaReceipt, requestUr
     const nowIso = new Date().toISOString();
     record.paymentVerified = true;
     record.status = record.kind === 'booking' ? 'Deposit Paid' : 'Paid';
-    if (mpesaReceipt) record.mpesaReceipt = cleanText(mpesaReceipt, 40);
+    if (mpesaReceipt) {
+        record.mpesaReceipt = cleanText(mpesaReceipt, 40);
+        const cleanRec = record.mpesaReceipt.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (cleanRec.length >= 6) {
+            try { await env.DB.put('mrec:' + cleanRec, record.id); } catch (_) {}
+        }
+    }
     if (!record.paidAt) record.paidAt = nowIso;
     record.updatedAt = nowIso;
     delete record.lastErrorCode;

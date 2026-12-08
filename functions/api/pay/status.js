@@ -1,4 +1,4 @@
-import { json, cleanText, maskPhone, getPayheroAuth, classifyPayheroFailure, promotePaidRecordOnce } from '../_utils.js';
+import { json, cleanText, maskPhone, getPayheroAuth, classifyPayheroFailure, promotePaidRecordOnce, safeJsonParse } from '../_utils.js';
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ error: 'Database binding (DB) not configured.' }, 503);
@@ -7,7 +7,7 @@ export async function onRequestGet({ request, env }) {
 
   const raw = await env.DB.get('id:' + id);
   if (!raw) return json({ error: 'Checkout session expired or not found.', errorCode: 'SESSION_EXPIRED' }, 404);
-  const record = JSON.parse(raw);
+  const record = safeJsonParse(raw); if (!record) return json({ error: 'Checkout session unreadable.', errorCode: 'SESSION_EXPIRED' }, 404);
 
   if (record.paymentVerified || record.status === 'Paid' || record.status === 'Deposit Paid') {
     return json({

@@ -1,6 +1,7 @@
-import { json, cleanText } from './_utils.js';
+import { json, cleanText, sameOriginOk, secureRefId } from './_utils.js';
 
 export async function onRequestPost({ request, env }) {
+  if (!sameOriginOk(request)) return json({ error: 'Invalid request origin.' }, 403);
   if (!env.DB) return json({ error: 'Database binding (DB) not configured.' }, 503);
 
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
@@ -22,7 +23,7 @@ export async function onRequestPost({ request, env }) {
   if (phone.replace(/\D/g, '').length < 9) return json({ error: 'Please enter a valid Kenyan phone number.' }, 400);
   if (!message || message.length < 3) return json({ error: 'Please write your message or question.' }, 400);
 
-  const id = 'INQ-' + Math.floor(1000 + Math.random() * 9000);
+  const id = secureRefId('INQ-', 6);
   const nowIso = new Date().toISOString();
   const record = {
     id,

@@ -661,7 +661,7 @@
       alert('Receipt data not ready yet. Please refresh and try again.');
       return false;
     }
-    if (Number(rec.total || 0) > 0 && (rec.paymentVerified === false || rec.status === 'Awaiting Payment')) {
+    if (Number(rec.total || 0) > 0 && !rec.paymentVerified && !['Paid', 'Deposit Paid', 'Confirmed', 'Completed'].includes(rec.status)) {
       alert('Your official receipt is unlocked once M-Pesa payment is verified.');
       return false;
     }

@@ -8,9 +8,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="preload" as="style" href="style.css?v=20261205a">
+    <link rel="preload" as="style" href="style.css?v=20261207a">
     <link rel="preload" as="image" href="logo3.webp">
-    <link rel="stylesheet" href="style.css?v=20261205a">
+    <link rel="stylesheet" href="style.css?v=20261207a">
     <style>
         .track-hero {
             background: linear-gradient(135deg, #ff80ab 0%, #d81b60 100%);
@@ -95,7 +95,7 @@ html, body { max-width: 100%; overflow-x: clip; }
     <main class="track-wrap">
         <div class="track-card">
             <form class="track-search" onsubmit="event.preventDefault(); lookupOrder();">
-                <input type="text" id="trackInput" class="form-input" placeholder="e.g., SH-1234" required>
+                <input type="text" id="trackInput" class="form-input" placeholder="Order ID (SH-XXXXXX) or M-Pesa Code" required>
                 <button type="submit" class="btn btn-primary" style="white-space:nowrap;">Track</button>
             </form>
 
@@ -171,8 +171,8 @@ html, body { max-width: 100%; overflow-x: clip; }
             </div>
         </footer>
 
-<script src="promo-engine.js?v=20261205a" defer></script>
-    <script src="receipt.js?v=20261205a" defer></script>
+<script src="promo-engine.js?v=20261207a" defer></script>
+    <script src="receipt.js?v=20261207a" defer></script>
 <script>
 function escapeHtml(s) {
     return String(s == null ? '' : s)
@@ -241,8 +241,12 @@ async function lookupOrder() {
         return;
     }
 
-    msgEl.innerText = 'Checking verified payment status...';
     resEl.style.display = 'none';
+    msgEl.innerHTML = '<div class="sh-skeleton-track" aria-label="Checking verified payment status">'
+        + '<div class="sh-skeleton-line w-60 sh-skel-shimmer" style="margin:0 auto;"></div>'
+        + '<div class="sh-skeleton-line w-80 sh-skel-shimmer"></div>'
+        + '<div class="sh-skeleton-line w-95 sh-skel-shimmer"></div>'
+        + '</div>';
 
     let rec = null;
     let apiErrCode = '';
@@ -261,13 +265,13 @@ async function lookupOrder() {
         apiErrCode = 'NETWORK_ERROR';
     }
 
-    if (!rec && apiErrCode !== 'PAYMENT_UNVERIFIED') {
-        const orders = JSON.parse(localStorage.getItem('sweetHavenOrders') || '[]');
-        const bookings = JSON.parse(localStorage.getItem('sweetHavenBookings') || '[]');
-        const found = orders.find(o => String(o.id).toUpperCase() === id) || bookings.find(b => String(b.id).toUpperCase() === id);
-        if (found) {
-            const localVerified = Boolean(found.paymentVerified) || ['Paid', 'Deposit Paid', 'Confirmed', 'Completed'].includes(found.status);
-            if (localVerified) {
+    // Only use local cache fallback on network outage (never override a real server 404/402)
+    if (!rec && apiErrCode === 'NETWORK_ERROR') {
+        try {
+            const orders = JSON.parse(localStorage.getItem('sweetHavenOrders') || '[]');
+            const bookings = JSON.parse(localStorage.getItem('sweetHavenBookings') || '[]');
+            const found = orders.find(o => String(o.id).toUpperCase() === id) || bookings.find(b => String(b.id).toUpperCase() === id);
+            if (found && (found.paymentVerified || ['Paid', 'Deposit Paid', 'Confirmed', 'Completed'].includes(found.status))) {
                 rec = {
                     id: found.id,
                     kind: found.pkg ? 'booking' : 'order',
@@ -288,10 +292,8 @@ async function lookupOrder() {
                     paymentVerified: true,
                     date: found.date || found.createdAt || ''
                 };
-            } else {
-                apiErrCode = 'PAYMENT_UNVERIFIED';
             }
-        }
+        } catch (_) {}
     }
 
     if (!rec) {

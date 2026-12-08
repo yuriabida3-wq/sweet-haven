@@ -51,14 +51,35 @@ function catalogSig(arr) {
 document.addEventListener('DOMContentLoaded', () => {
     const cachedProds = getProducts();
     const cachedMerch = getMerch();
-    renderStoreProducts(cachedProds);
-    renderStoreMerch(cachedMerch);
+    if (cachedProds.length) renderStoreProducts(cachedProds);
+    if (cachedMerch.length) renderStoreMerch(cachedMerch);
     applyHeroSettings(getCachedSettings());
     Promise.all([loadProductsFromCloud(), loadMerchFromCloud(), loadSettingsFromCloud()]).then(([freshProds, freshMerch, freshSettings]) => {
-        if (catalogSig(freshProds) !== catalogSig(cachedProds)) renderStoreProducts(freshProds);
-        if (catalogSig(freshMerch) !== catalogSig(cachedMerch)) renderStoreMerch(freshMerch);
+        if (!cachedProds.length || catalogSig(freshProds) !== catalogSig(cachedProds)) renderStoreProducts(freshProds);
+        if (!cachedMerch.length || catalogSig(freshMerch) !== catalogSig(cachedMerch)) renderStoreMerch(freshMerch);
         if (freshSettings) applyHeroSettings(freshSettings);
     });
+    if (window.SweetHavenPayUI && window.SweetHavenPayUI.checkPendingRecovery) {
+        window.SweetHavenPayUI.checkPendingRecovery('order', function (draft, sd) {
+            const finalRecord = Object.assign({}, draft.record || {}, {
+                id: draft.orderId,
+                phone: sd.verifiedPhone || draft.phone,
+                status: sd.status || 'Paid',
+                paymentVerified: true,
+                mpesaReceipt: sd.mpesaReceipt || ''
+            });
+            try {
+                const orders = JSON.parse(localStorage.getItem('sweetHavenOrders') || '[]');
+                if (!orders.some(o => o.id === finalRecord.id)) {
+                    orders.push(finalRecord);
+                    localStorage.setItem('sweetHavenOrders', JSON.stringify(orders));
+                }
+            } catch (_) {}
+            if (window.SweetHavenReceipt) window.SweetHavenReceipt.save(finalRecord);
+            renderVerifiedOrderSummary(finalRecord);
+            playPaymentCelebration();
+        });
+    }
     spawnCandyBackground();
     document.querySelectorAll('a[href^="#"]').forEach(link => {
         link.addEventListener('click', function(e) {
@@ -418,6 +439,7 @@ function applyModalPromo() {
 }
 
 function updateTotal() {
+    const submitBtn = document.querySelector('#orderModal button[onclick*="submitOrder"]');
     const calc = computeCurrentOrderTotal();
     const row = document.getElementById('modalDiscountRow');
     const lbl = document.getElementById('modalDiscountLabel');
@@ -462,7 +484,9 @@ function updateTotal() {
         : ('KSh ' + calc.total.toLocaleString() + (calc.presetLabel ? ' (Bundle Applied)' : ''));
 }
 
+let isSubmittingOrder = false;
 async function submitOrder() {
+    if (isSubmittingOrder) return;
     const qty = parseInt(document.getElementById('modalQuantity').value, 10) || 1;
     const phone = document.getElementById('modalPhone').value.trim();
     const orderType = document.querySelector('input[name="orderType"]:checked').value;
@@ -503,6 +527,13 @@ async function submitOrder() {
         date: new Date().toLocaleString()
     };
 
+    isSubmittingOrder = true;
+    if (submitBtn) {
+        submitBtn.dataset.origText = submitBtn.textContent;
+        submitBtn.textContent = 'Sending M-Pesa Request...';
+        submitBtn.classList.add('sh-btn-busy');
+        submitBtn.disabled = true;
+    }
     try {
         const res = await fetch('/api/orders', {
             method: 'POST',
@@ -523,6 +554,13 @@ async function submitOrder() {
     } catch (_) {
         alert('Network error connecting to Sweet Haven checkout. Please try again.');
         return;
+    } finally {
+        isSubmittingOrder = false;
+        if (submitBtn) {
+            submitBtn.textContent = submitBtn.dataset.origText || 'Complete Order & Pay';
+            submitBtn.classList.remove('sh-btn-busy');
+            submitBtn.disabled = false;
+        }
     }
 
     closeOrderModal();
@@ -655,6 +693,7 @@ async function startMpesaWaitingFlow(orderId, phone, amount, baseRecord) {
         phone: phone,
         amount: amount,
         kind: 'order',
+        recordSnapshot: baseRecord,
         onPaid: function (sd) {
             const finalRecord = Object.assign({}, baseRecord, {
                 id: orderId,

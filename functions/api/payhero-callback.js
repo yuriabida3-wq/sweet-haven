@@ -1,4 +1,4 @@
-import { json, cleanText, safeEqual, classifyPayheroFailure, promotePaidRecordOnce } from './_utils.js';
+import { json, cleanText, safeEqual, classifyPayheroFailure, promotePaidRecordOnce, safeJsonParse } from './_utils.js';
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return json({ error: 'DB not configured' }, 503);
@@ -22,7 +22,7 @@ export async function onRequestPost({ request, env }) {
 
   const raw = await env.DB.get('id:' + externalRef);
   if (!raw) return json({ received: true });
-  const record = JSON.parse(raw);
+  const record = safeJsonParse(raw); if (!record) return json({ received: true });
 
   const statusStr = String(resp.Status || resp.status || '').toLowerCase();
   const resultCode = resp.ResultCode !== undefined ? Number(resp.ResultCode) : null;

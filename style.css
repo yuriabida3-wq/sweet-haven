@@ -2284,3 +2284,72 @@ html, body { max-width: 100%; overflow-x: clip; }
 }
 .sh-track-error-card h4 { font-family: 'Fredoka One', cursive; color: #ad1457; font-size: 1.2rem; margin: 6px 0; }
 .sh-track-error-card p { font-size: 0.87rem; color: #5b3a4a; line-height: 1.5; margin-bottom: 14px; }
+
+
+/* sh-skeleton-loaders-v1 */
+
+@keyframes shShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.sh-skel-shimmer {
+  background: linear-gradient(90deg, #fce7f3 20%, #fff1f7 48%, #f3e8ff 72%, #fce7f3 100%);
+  background-size: 200% 100%;
+  animation: shShimmer 1.35s ease-in-out infinite;
+}
+.sh-skeleton-card {
+  display: grid;
+  grid-template-columns: minmax(120px, 46%) 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 2px solid #ffe4ec;
+  box-shadow: 0 10px 24px rgba(216, 27, 96, 0.07);
+}
+.sh-skeleton-thumb {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+}
+.sh-skeleton-lines { display: flex; flex-direction: column; gap: 10px; }
+.sh-skeleton-line { height: 14px; border-radius: 999px; }
+.sh-skeleton-line.w-80 { width: 82%; height: 18px; }
+.sh-skeleton-line.w-60 { width: 62%; }
+.sh-skeleton-line.w-95 { width: 94%; height: 11px; }
+.sh-skeleton-pill { height: 34px; width: 68%; border-radius: 999px; margin-top: 4px; }
+.sh-skeleton-hof {
+  padding: 26px 20px;
+  border-radius: 24px;
+  background: #ffffff;
+  border: 2px solid #ffe4ec;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.sh-skeleton-avatar { width: 92px; height: 92px; border-radius: 50%; }
+.sh-skeleton-pkg {
+  border-radius: 26px;
+  padding: 26px 20px;
+  min-height: 220px;
+  background: #ffffff;
+  border: 2px solid #ffe4ec;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.sh-skeleton-track {
+  margin-top: 14px;
+  padding: 22px 18px;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 2px solid #ffe4ec;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sh-btn-busy { opacity: 0.72; cursor: wait !important; pointer-events: none; }

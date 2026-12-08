@@ -1,4 +1,4 @@
-import { json, getCookie, verifyToken, sameOriginOk, cleanText } from '../_utils.js';
+import { json, getCookie, verifyToken, sameOriginOk, cleanText, safeJsonParse } from '../_utils.js';
 
 async function requireAdmin(request, env) {
     if (!env.DB || !env.SESSION_SECRET) return null;
@@ -15,7 +15,7 @@ export async function onRequestGet(context) {
     const ids = await Promise.all(list.keys.map(k => env.DB.get(k.name)));
     const records = (await Promise.all(ids.filter(Boolean).map(id => env.DB.get('id:' + id))))
         .filter(Boolean)
-        .map(raw => JSON.parse(raw));
+        .map(raw => safeJsonParse(raw)).filter(Boolean);
 
     const verifiedRecords = records.filter(r => Boolean(r.paymentVerified) || ['Paid', 'Deposit Paid', 'Confirmed', 'Completed'].includes(r.status));
     return json({
@@ -40,7 +40,7 @@ export async function onRequestPatch(context) {
 
     const raw = await env.DB.get('id:' + id);
     if (!raw) return json({ error: 'Record not found.' }, 404);
-    const record = JSON.parse(raw);
+    const record = safeJsonParse(raw); if (!record) return json({ error: 'Corrupted record.' }, 404);
     if (['Paid', 'Deposit Paid'].includes(status)) {
         record.paymentVerified = true;
         if (!record.paidAt) record.paidAt = new Date().toISOString();

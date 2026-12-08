@@ -1,6 +1,7 @@
-import { json, cleanText, normalizeKenyanPhone, getPayheroAuth } from '../_utils.js';
+import { json, cleanText, normalizeKenyanPhone, getPayheroAuth, sameOriginOk, safeJsonParse } from '../_utils.js';
 
 export async function onRequestPost({ request, env }) {
+  if (!sameOriginOk(request)) return json({ error: 'Invalid request origin.', errorCode: 'FORBIDDEN' }, 403);
   if (!env.DB) return json({ error: 'Database binding (DB) not configured.', errorCode: 'SERVER_ERROR' }, 503);
 
   const authHeader = getPayheroAuth(env);
@@ -27,7 +28,7 @@ export async function onRequestPost({ request, env }) {
 
   const raw = await env.DB.get('id:' + orderId);
   if (!raw) return json({ error: 'Your checkout session expired. Please submit your details again.', errorCode: 'SESSION_EXPIRED' }, 404);
-  const record = JSON.parse(raw);
+  const record = safeJsonParse(raw); if (!record) return json({ error: 'Checkout record corrupted. Please re-submit.', errorCode: 'SESSION_EXPIRED' }, 404);
 
   if (record.paymentVerified || record.status === 'Paid' || record.status === 'Deposit Paid') {
     return json({ ok: true, alreadyPaid: true, status: record.status, mpesaReceipt: record.mpesaReceipt || '' });

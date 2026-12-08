@@ -1,8 +1,8 @@
-import { json, getCookie, verifyToken, sameOriginOk, cleanText } from '../_utils.js';
+import { json, getCookie, verifyToken, sameOriginOk, cleanText, safeJsonParse } from '../_utils.js';
 
 async function requireAdmin(request, env) {
   if (!env.DB) return null;
-  const secret = env.SESSION_SECRET || env.ADMIN_PASSWORD;
+  const secret = env.SESSION_SECRET;
   if (!secret) return null;
   return verifyToken(getCookie(request, 'sh_session'), secret);
 }
@@ -15,7 +15,7 @@ export async function onRequestGet({ request, env }) {
   const ids = await Promise.all(list.keys.map((k) => env.DB.get(k.name)));
   const inquiries = (await Promise.all(ids.filter(Boolean).map((id) => env.DB.get('inqid:' + id))))
     .filter(Boolean)
-    .map((raw) => JSON.parse(raw));
+    .map((raw) => safeJsonParse(raw)).filter(Boolean);
 
   return json({ ok: true, inquiries });
 }
@@ -35,7 +35,7 @@ export async function onRequestPatch({ request, env }) {
 
   const raw = await env.DB.get('inqid:' + id);
   if (!raw) return json({ error: 'Inquiry not found.' }, 404);
-  const record = JSON.parse(raw);
+  const record = safeJsonParse(raw); if (!record) return json({ error: 'Corrupted record.' }, 404);
   record.status = status;
   record.updatedAt = new Date().toISOString();
   await env.DB.put('inqid:' + id, JSON.stringify(record));

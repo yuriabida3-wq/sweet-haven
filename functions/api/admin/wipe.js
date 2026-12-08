@@ -2,9 +2,9 @@ import { json, getCookie, verifyToken, sameOriginOk } from '../_utils.js';
 
 export async function onRequestPost({ request, env }) {
   if (!sameOriginOk(request)) return json({ error: 'Invalid origin.' }, 403);
-  if (!env.DB) return json({ error: 'KV binding DB not configured.' }, 503);
+  if (!env.DB || !env.SESSION_SECRET) return json({ error: 'Server auth configuration missing.' }, 503);
 
-  const secret = env.SESSION_SECRET || env.ADMIN_PASSWORD;
+  const secret = env.SESSION_SECRET;
   const session = await verifyToken(getCookie(request, 'sh_session'), secret);
   if (!session) return json({ error: 'Unauthorized.' }, 401);
 

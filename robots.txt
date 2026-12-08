@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /sweethaven.html
+Disallow: /api/
+
+Sitemap: https://sweet-haven.pages.dev/sitemap.xml
