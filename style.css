@@ -2353,3 +2353,73 @@ html, body { max-width: 100%; overflow-x: clip; }
   gap: 12px;
 }
 .sh-btn-busy { opacity: 0.72; cursor: wait !important; pointer-events: none; }
+
+
+/* Sweet Haven Themed Notifications & Inline Notices */
+.sh-toast-stack {
+  position: fixed;
+  top: 76px;
+  right: 14px;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: min(380px, calc(100vw - 28px));
+  pointer-events: none;
+}
+.sh-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.45;
+  box-shadow: 0 12px 30px rgba(74, 21, 75, 0.16);
+  border: 2px solid #ffd6e5;
+  background: #ffffff;
+  color: #4a154b;
+  transform: translateY(-8px);
+  opacity: 0;
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+.sh-toast.show { transform: translateY(0); opacity: 1; }
+.sh-toast.tone-error { background: #fff1f2; border-color: #fda4af; color: #9f1239; }
+.sh-toast.tone-warning { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.sh-toast.tone-success { background: #f0fdf4; border-color: #86efac; color: #166534; }
+.sh-toast.tone-info { background: #fdf2f8; border-color: #f9a8d4; color: #831843; }
+.sh-toast-ico { flex-shrink: 0; display: inline-flex; margin-top: 2px; }
+.sh-toast-msg { flex: 1; word-break: break-word; }
+.sh-toast-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+  font-size: 1.05rem;
+  line-height: 1;
+  padding: 2px 4px;
+  font-weight: 700;
+}
+.sh-toast-close:hover { opacity: 1; }
+.sh-inline-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  margin: 10px 0 4px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1.5px solid #fda4af;
+  background: #fff1f2;
+  color: #9f1239;
+  text-align: left;
+}
+.sh-inline-notice.tone-warning { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.sh-inline-notice.tone-success { background: #f0fdf4; border-color: #86efac; color: #166534; }

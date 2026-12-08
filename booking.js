@@ -430,15 +430,15 @@ async function submitBooking() {
   const venue = (document.getElementById('bkVenue').value || '').trim();
   const colors = (document.getElementById('bkColors').value || '').trim() || 'Pink & Blue';
 
-  if (!name) { alert('Please enter your name.'); return; }
-  if (phone.replace(/\D/g, '').length < 9) { alert('Please enter a valid Kenyan M-Pesa phone number.'); return; }
-  if (!eventDate) { alert('Please choose an event date.'); return; }
+  if (!name) { SweetHavenNotify.inline('bookingInlineErr','Please enter your name.','error','#bkName'); return; }
+  if (phone.replace(/\D/g, '').length < 9) { SweetHavenNotify.inline('bookingInlineErr','Please enter a valid Kenyan M-Pesa phone number.','error','#bkPhone'); return; }
+  if (!eventDate) { SweetHavenNotify.inline('bookingInlineErr','Please choose an event date.','error','#bkDate'); return; }
   const minStr = getMinBookingDateStr();
   if (eventDate < minStr) {
-    alert('Please select an event date at least ' + (BOOKING_CFG.minDaysAhead || 5) + ' days in advance.');
+    SweetHavenNotify.inline('bookingInlineErr','Please select an event date at least ' + (BOOKING_CFG.minDaysAhead || 5) + ' days in advance.','warning','#bkDate');
     return;
   }
-  if (!venue) { alert('Please enter your event venue.'); return; }
+  if (!venue) { SweetHavenNotify.inline('bookingInlineErr','Please enter your event venue.','error','#bkVenue'); return; }
 
   const bookingId = 'SHB-' + Math.floor(1000 + Math.random() * 9000);
   const record = {
@@ -471,7 +471,7 @@ async function submitBooking() {
     date: new Date().toLocaleString()
   };
 
-  const bkBtn = document.querySelector('button[onclick*="submitBooking"]');
+  const bkBtn = document.getElementById('bkSubmitBtn'); if(window.SweetHavenNotify)SweetHavenNotify.clearInline('bookingInlineErr');
   isSubmittingBooking = true;
   if (bkBtn) {
     bkBtn.dataset.origText = bkBtn.textContent;
@@ -487,7 +487,7 @@ async function submitBooking() {
     });
     const srv = await res.json().catch(function () { return {}; });
     if (!res.ok) {
-      alert(srv.error || 'Could not submit booking. Please check your details.');
+      SweetHavenNotify.inline('bookingInlineErr',srv.error || 'Could not submit booking. Please check your details.','error');
       return;
     }
     if (srv.id) record.id = srv.id;
@@ -497,7 +497,7 @@ async function submitBooking() {
     if (typeof srv.discountAmount === 'number') record.discountAmount = srv.discountAmount;
     if (srv.discountLabel) record.discountLabel = srv.discountLabel;
   } catch (_) {
-    alert('Network error connecting to Sweet Haven booking checkout. Please try again.');
+    SweetHavenNotify.inline('bookingInlineErr','Network error connecting to Sweet Haven booking checkout. Please try again.','error');
     return;
   } finally {
     isSubmittingBooking = false;

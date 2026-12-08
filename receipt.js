@@ -658,11 +658,11 @@
   function download(idOrRecord, btnEl) {
     const rec = typeof idOrRecord === 'string' ? get(idOrRecord) : normalizeRecord(idOrRecord);
     if (!rec) {
-      alert('Receipt data not ready yet. Please refresh and try again.');
+      if(window.SweetHavenNotify)SweetHavenNotify.toast('Receipt data not ready yet. Please refresh and try again.','warning');
       return false;
     }
     if (Number(rec.total || 0) > 0 && !rec.paymentVerified && !['Paid', 'Deposit Paid', 'Confirmed', 'Completed'].includes(rec.status)) {
-      alert('Your official receipt is unlocked once M-Pesa payment is verified.');
+      if(window.SweetHavenNotify)SweetHavenNotify.toast('Your official receipt is unlocked once M-Pesa payment is verified.','warning');
       return false;
     }
     const safeId = rec.id.replace(/[^a-zA-Z0-9_-]/g, '');

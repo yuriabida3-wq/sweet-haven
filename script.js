@@ -223,7 +223,7 @@ function openOrderModalById(id, kind) {
     const prod = source.find(p => safeId(p.id) === id);
     if (!prod) return;
     if (prod.stock !== undefined && prod.stock !== null && prod.stock !== '' && Number(prod.stock) <= 0) {
-        alert('Sorry, this item is currently out of stock.');
+        SweetHavenNotify.toast('Sorry, this item is currently out of stock.','warning');
         return;
     }
     openOrderModal(prod.name, prod.price, prod.flavors || [], {
@@ -238,7 +238,7 @@ function openOrderModalById(id, kind) {
     });
 }
 
-function openOrderModal(productName, price, flavors, meta) {
+function openOrderModal(productName, price, flavors, meta) { if(window.SweetHavenNotify)SweetHavenNotify.clearInline('orderInlineErr');
     const info = meta || {};
     const hasStock = info.stock !== undefined && info.stock !== null && info.stock !== '';
     currentProduct = {
@@ -388,7 +388,7 @@ function changeQty(amount) {
     if (quantity < 1) quantity = 1;
     if (currentProduct.stock !== null && quantity > currentProduct.stock) {
         quantity = currentProduct.stock;
-        alert('Only ' + currentProduct.stock + ' left in stock.');
+        SweetHavenNotify.toast('Only ' + currentProduct.stock + ' left in stock.','warning');
     }
     document.getElementById('modalQuantity').value = quantity;
     const presetOptions = document.getElementById('presetOptions');
@@ -496,12 +496,12 @@ async function submitOrder() {
     const prefix = currentProduct.kind === 'merch' ? 'SHM-' : 'SH-';
     const receiptId = prefix + Math.floor(1000 + Math.random() * 9000);
 
-    if (phone.replace(/\D/g, '').length < 9) { alert('Please enter a valid Kenyan M-Pesa phone number.'); return; }
-    if (orderType === 'Delivery' && destination === '') { alert('Please enter your delivery destination.'); return; }
-    if (currentProduct.flavors.length > 0 && !currentFlavor) { alert('Please choose your favorite flavor.'); return; }
-    if (currentProduct.stock !== null && qty > currentProduct.stock) { alert('Only ' + currentProduct.stock + ' left in stock.'); return; }
+    if (phone.replace(/\D/g, '').length < 9) { SweetHavenNotify.inline('orderInlineErr','Please enter a valid Kenyan M-Pesa phone number.','error','#orderModal input[type=tel]'); return; }
+    if (orderType === 'Delivery' && destination === '') { SweetHavenNotify.inline('orderInlineErr','Please enter your delivery destination.','error','#orderModal input[type=text]'); return; }
+    if (currentProduct.flavors.length > 0 && !currentFlavor) { SweetHavenNotify.inline('orderInlineErr','Please choose your favorite flavor.','warning'); return; }
+    if (currentProduct.stock !== null && qty > currentProduct.stock) { SweetHavenNotify.inline('orderInlineErr','Only ' + currentProduct.stock + ' left in stock.','warning'); return; }
     if (!total || total <= 0) {
-        alert('Items without a fixed price must be requested via the Inquiry Inbox or WhatsApp.');
+        SweetHavenNotify.inline('orderInlineErr','Items without a fixed price must be requested via the Inquiry Inbox or WhatsApp.','warning');
         return;
     }
 
@@ -542,7 +542,7 @@ async function submitOrder() {
         });
         const srv = await res.json().catch(() => ({}));
         if (!res.ok) {
-            alert(srv.error || 'Could not start checkout right now. Please try again.');
+            SweetHavenNotify.inline('orderInlineErr',srv.error || 'Could not start checkout right now. Please try again.','error');
             return;
         }
         if (srv.id) orderRecord.id = srv.id;
@@ -552,7 +552,7 @@ async function submitOrder() {
         if (srv.discountLabel) orderRecord.discountLabel = srv.discountLabel;
         if (typeof srv.freeDelivery === 'boolean') orderRecord.freeDelivery = srv.freeDelivery;
     } catch (_) {
-        alert('Network error connecting to Sweet Haven checkout. Please try again.');
+        SweetHavenNotify.inline('orderInlineErr','Network error connecting to Sweet Haven checkout. Please try again.','error');
         return;
     } finally {
         isSubmittingOrder = false;
@@ -843,7 +843,7 @@ function toggleVendorInquiryExtras() {
     }
 }
 
-function openInquiryModal(presetTopic) {
+function openInquiryModal(presetTopic) { if(window.SweetHavenNotify)SweetHavenNotify.clearInline('inquiryInlineErr');
     const m = document.getElementById('inquiryModal');
     const formWrap = document.getElementById('inquiryFormWrap');
     const okWrap = document.getElementById('inquirySuccessWrap');
@@ -877,9 +877,9 @@ async function submitInquiry() {
     if (evCrowd) extraParts.push('Crowd/Event: ' + evCrowd);
     const message = extraParts.length ? ('[' + extraParts.join(' | ') + '] ' + rawMsg) : rawMsg;
 
-    if (!name) { alert('Please enter your name.'); return; }
-    if (phone.replace(/\D/g, '').length < 9) { alert('Please enter a valid Kenyan phone number.'); return; }
-    if (!message || message.length < 3) { alert('Please write your inquiry or message.'); return; }
+    if (!name) { SweetHavenNotify.inline('inquiryInlineErr','Please enter your name.','error','#inquiryModal input[type=text]'); return; }
+    if (phone.replace(/\D/g, '').length < 9) { SweetHavenNotify.inline('inquiryInlineErr','Please enter a valid Kenyan phone number.','error','#inquiryModal input[type=tel]'); return; }
+    if (!message || message.length < 3) { SweetHavenNotify.inline('inquiryInlineErr','Please write your inquiry or message.','error','#inquiryModal textarea'); return; }
 
     const btn = document.getElementById('inqSubmitBtn');
     if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
@@ -891,7 +891,7 @@ async function submitInquiry() {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) {
-            alert(data.error || 'Could not send message. Please try again.');
+            SweetHavenNotify.inline('inquiryInlineErr',data.error || 'Could not send message. Please try again.','error');
             return;
         }
         const refEl = document.getElementById('inqRefText');
@@ -901,7 +901,7 @@ async function submitInquiry() {
         if (fw) fw.style.display = 'none';
         if (sw) sw.style.display = 'block';
     } catch (_) {
-        alert('Network error sending message. Please check your connection and try again.');
+        SweetHavenNotify.inline('inquiryInlineErr','Network error sending message. Please check your connection and try again.','error');
     } finally {
         if (btn) { btn.disabled = false; btn.textContent = 'Send Message to Inbox 💌'; }
     }
