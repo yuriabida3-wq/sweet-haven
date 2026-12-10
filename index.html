@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="preload" as="style" href="style.css?v=20261207b">
-    <link rel="stylesheet" href="style.css?v=20261207b">
+    <link rel="preload" as="style" href="style.css?v=20261209a">
+    <link rel="stylesheet" href="style.css?v=20261209a">
     <link rel="preload" as="image" href="logo3.webp">
     <link rel="preload" as="fetch" href="/api/settings" crossorigin>
     <link rel="preload" as="fetch" href="/api/catalog" crossorigin>
@@ -330,6 +330,7 @@
             </div>
             <input type="hidden" id="modalProductName" value="">
 
+            <div class="sh-checkout-guide" aria-label="Payment steps"><span>1. Name &amp; M-Pesa</span><i>&rarr;</i><span>2. Enter PIN</span><i>&rarr;</i><span>3. Receipt PDF &amp; Track</span></div>
             <div id="modalStockAlert" class="modal-stock-alert" style="display:none;"></div>
             <div class="form-group" id="presetGroup" style="display:none;"><label>Quick Bundle Presets:</label><div id="presetOptions" class="preset-chips"></div></div>
             <div class="form-group" id="flavorGroup" style="display: none;">
@@ -341,7 +342,8 @@
                 <label>Quantity:</label>
                 <div class="qty-control"><button type="button" onclick="changeQty(-1)">-</button><input type="number" id="modalQuantity" value="1" min="1" readonly><button type="button" onclick="changeQty(1)">+</button></div>
             </div>
-            <div class="form-group"><label>Your Phone Number:</label><input type="tel" id="modalPhone" placeholder="Safaricom M-Pesa number (07XX XXX XXX)" class="form-input" required></div>
+            <div class="form-group"><label for="modalName">Your Name:</label><input type="text" id="modalName" placeholder="Full name for receipt &amp; delivery" class="form-input" required></div>
+            <div class="form-group"><label for="modalPhone">Your M-Pesa Phone Number:</label><input type="tel" id="modalPhone" placeholder="Safaricom M-Pesa number (07XX XXX XXX)" class="form-input" required></div>
             <div class="form-group">
                 <label>Order Type:</label>
                 <div class="radio-group">
@@ -366,7 +368,7 @@
             <div id="modalFreeDeliveryBadge" class="sh-promo-hint" style="display:none;margin-bottom:6px;">FREE Delivery Unlocked!</div>
             <div class="total-box"><span>Total:</span><span id="modalTotalPrice">KSh 0</span></div>
             <div id="orderInlineErr" class="sh-inline-notice" style="display:none;" role="alert"></div>
-            <button type="button" onclick="submitOrder()" class="btn btn-primary" style="width: 100%; margin-top: 15px;">Place My Order 🍭</button>
+            <button type="button" id="ordSubmitBtn" onclick="submitOrder()" class="btn btn-primary" style="width: 100%; margin-top: 15px;">Pay with M-Pesa</button>
         </div>
     </div>
 
@@ -471,6 +473,7 @@
             <div id="mpesaErrorView" class="sh-error-view" style="display:none;">
                 <span id="mpesaErrBadge" class="sh-err-badge tone-rose">PAYMENT NOTICE</span>
                 <div id="mpesaErrIcon" class="sh-err-icon-wrap tone-rose" aria-hidden="true"></div>
+                <div class="mpesa-step-rail mpesa-err-rail" id="mpesaErrRail" aria-hidden="true"><div class="mpesa-step" id="mpesaErrStep1"><span>1</span>Request</div><div class="mpesa-step-line"></div><div class="mpesa-step" id="mpesaErrStep2"><span>2</span>PIN</div><div class="mpesa-step-line"></div><div class="mpesa-step" id="mpesaErrStep3"><span>3</span>DB Saved</div></div>
                 <h3 id="mpesaErrTitle" class="sh-err-title">Payment Not Completed</h3>
                 <p id="mpesaErrDesc" class="sh-err-desc"></p>
                 <div id="mpesaErrPhoneWrap" class="sh-err-phone-box" style="display:none;">
@@ -486,9 +489,9 @@
         </div>
     </div>
 
-<script src="receipt.js?v=20261207b" defer></script>
-  <script src="promo-engine.js?v=20261207b" defer></script>
-    <script src="script.js?v=20261207b" defer></script>
+<script src="receipt.js?v=20261209a" defer></script>
+  <script src="promo-engine.js?v=20261209a" defer></script>
+    <script src="script.js?v=20261209a" defer></script>
 
     
     <div id="shDrawerBackdrop" class="sh-drawer-backdrop" onclick="toggleShDrawer(false)"></div>

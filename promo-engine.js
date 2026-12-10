@@ -594,6 +594,15 @@
     const errPrimaryBtn = document.getElementById('mpesaErrPrimaryBtn');
     const errSecondaryBtn = document.getElementById('mpesaErrSecondaryBtn');
     const errCloseBtn = document.getElementById('mpesaErrCloseBtn');
+    const errStep1 = document.getElementById('mpesaErrStep1');
+    const errStep2 = document.getElementById('mpesaErrStep2');
+    const errStep3 = document.getElementById('mpesaErrStep3');
+    let isChecking = false, isSendingStk = false;
+    function setBusy(btn, on, txt) {
+      if (!btn) return;
+      if (on) { if (!btn.dataset.orig) btn.dataset.orig = btn.textContent; if (txt) btn.textContent = txt; btn.disabled = true; btn.classList.add('sh-btn-busy'); }
+      else { if (btn.dataset.orig) { btn.textContent = btn.dataset.orig; delete btn.dataset.orig; } btn.disabled = false; btn.classList.remove('sh-btn-busy'); }
+    }
 
     let currentPhone = String(opts.phone || '').trim();
     const orderId = String(opts.orderId || '');
@@ -621,10 +630,10 @@
       if (card) card.classList.remove('is-error-state');
       if (activeView) activeView.style.display = 'block';
       if (errorView) errorView.style.display = 'none';
-      if (titleEl) titleEl.textContent = 'Waiting for M-Pesa PIN';
-      if (msgEl) msgEl.textContent = 'Sending ' + (kind === 'booking' ? (depPct + '% deposit ') : '') + 'M-Pesa prompt to ' + currentPhone + '.';
+      if (titleEl) titleEl.textContent = 'Sending M-Pesa Prompt';
+      if (msgEl) msgEl.textContent = 'Requesting ' + (kind === 'booking' ? (depPct + '% deposit ') : '') + 'M-Pesa prompt for ' + currentPhone + '...';
       if (amtEl) amtEl.textContent = (kind === 'booking' ? (depPct + '% Deposit: ') : 'Total: ') + 'KSh ' + amount.toLocaleString();
-      setSteps('is-done', 'is-active', '');
+      setSteps('is-active', '', '');
       waitModal.classList.add('open');
     }
 
@@ -637,7 +646,19 @@
 
     function showScenarioError(code, message) {
       if (activePoll) { clearInterval(activePoll); activePoll = null; }
-      const meta = getScenarioMeta(code, { amount: amount, phone: currentPhone, message: message });
+      const dbScen = {
+        DB_WRITE_FAILED: { badge: 'STEP 3: DATABASE ERROR', tone: 'amber', icon: ICONS.wallet, failStep: 3, title: 'Database Failed to Save Order', desc: message || 'Payment check responded, but database failed to record it. Tap Verify & Save below — do NOT pay twice.', primaryText: 'Verify & Retry Save', primaryMode: 'verify-status', secondaryText: 'Close', secondaryMode: 'close', showPhoneEdit: false },
+        DB_READ_FAILED: { badge: 'STEP 1: DATABASE ERROR', tone: 'rose', icon: ICONS.cancel, failStep: 1, title: 'Database Unavailable', desc: message || 'Could not load order before sending prompt. No money charged.', primaryText: 'Retry Payment Request', secondaryText: 'Close', secondaryMode: 'close', showPhoneEdit: false },
+        GATEWAY_CONFIG: { badge: 'STEP 1: GATEWAY ERROR', tone: 'rose', icon: ICONS.cancel, failStep: 1, title: 'M-Pesa Gateway Unavailable', desc: message || 'Payment gateway unavailable. No money deducted.', primaryText: 'Close', isCloseOnly: true, secondaryText: '', showPhoneEdit: false },
+        RATE_LIMIT: { badge: 'STEP 1: RATE LIMIT', tone: 'amber', icon: ICONS.clock, failStep: 1, title: 'Too Many Requests', desc: message || 'Wait a couple of minutes before trying again.', primaryText: 'Close', isCloseOnly: true, secondaryText: '', showPhoneEdit: false },
+        GATEWAY_TIMEOUT: { badge: 'STEP 1: GATEWAY TIMEOUT', tone: 'plum', icon: ICONS.clock, failStep: 1, title: 'M-Pesa Gateway Timed Out', desc: message || 'If a PIN prompt appears on your phone, enter PIN then tap Verify Status.', primaryText: 'Verify Payment Status', primaryMode: 'verify-status', secondaryText: 'Resend Prompt', secondaryMode: 'resend', showPhoneEdit: false }
+      };
+      const fMap = { INVALID_NUMBER: 1, GATEWAY_REJECTED: 1, NETWORK_ERROR: 1, SESSION_EXPIRED: 1, CANCELLED: 2, INSUFFICIENT_FUNDS: 2, WRONG_PIN: 2, TIMEOUT: 2, PAYMENT_FAILED: 2, AMOUNT_MISMATCH: 3, DB_WRITE_FAILED: 3 };
+      const meta = dbScen[code] || getScenarioMeta(code, { amount: amount, phone: currentPhone, message: message });
+      const fsIdx = meta.failStep || fMap[code] || 2;
+      if (errStep1) errStep1.className = 'mpesa-step ' + (fsIdx === 1 ? 'is-error' : 'is-done');
+      if (errStep2) errStep2.className = 'mpesa-step ' + (fsIdx === 2 ? 'is-error' : (fsIdx > 2 ? 'is-done' : ''));
+      if (errStep3) errStep3.className = 'mpesa-step ' + (fsIdx === 3 ? 'is-error' : '');
       if (card) card.classList.add('is-error-state');
       if (activeView) activeView.style.display = 'none';
       if (errorView) errorView.style.display = 'block';
@@ -650,8 +671,10 @@
 
       if (errPrimaryBtn) {
         errPrimaryBtn.textContent = meta.primaryText;
+        setBusy(errPrimaryBtn, false);
         errPrimaryBtn.onclick = function () {
           if (meta.isCloseOnly) { closeAll(false); return; }
+          if (meta.primaryMode === 'verify-status') { showWaiting(); setSteps('is-done', 'is-done', 'is-active'); if (titleEl) titleEl.textContent = 'Verifying & Saving'; checkOnce(true); return; }
           if (errPhoneWrap && errPhoneWrap.style.display !== 'none' && errPhoneInput) {
             const nextPhone = errPhoneInput.value.trim();
             if (nextPhone.replace(/\D/g, '').length < 9) {
@@ -680,6 +703,8 @@
               if (errPhoneInput) { errPhoneInput.value = currentPhone; errPhoneInput.focus(); }
               if (errPrimaryBtn) errPrimaryBtn.textContent = 'Send Prompt to New Number';
               errSecondaryBtn.style.display = 'none';
+            } else if (meta.secondaryMode === 'resend') {
+              initiateStk();
             } else {
               closeAll(false);
             }
@@ -694,15 +719,13 @@
     }
 
     async function checkOnce(fromManualCheck) {
+      if (fromManualCheck) { if (isChecking) return false; isChecking = true; setBusy(checkBtn, true, 'Verifying M-Pesa...'); }
       try {
         const sr = await fetch('/api/pay/status?id=' + encodeURIComponent(orderId), { cache: 'no-store' });
         const sd = await sr.json().catch(function () { return {}; });
         if (!sr.ok) {
-          if (sr.status === 404) {
-            safe.remove(PENDING_KEY);
-            showScenarioError('SESSION_EXPIRED', sd.error);
-            return true;
-          }
+          if (sr.status === 404) { safe.remove(PENDING_KEY); showScenarioError('SESSION_EXPIRED', sd.error); return true; }
+          if (sd.errorCode === 'DB_WRITE_FAILED' || sd.errorCode === 'DB_READ_FAILED') { showScenarioError(sd.errorCode, sd.message || sd.error); return true; }
           if (fromManualCheck) showScenarioError('NETWORK_ERROR', sd.error);
           return false;
         }
@@ -727,6 +750,8 @@
         }
       } catch (_) {
         if (fromManualCheck) showScenarioError('NETWORK_ERROR', 'Unable to verify right now. Check your connection.');
+      } finally {
+        if (fromManualCheck) { isChecking = false; setBusy(checkBtn, false); }
       }
       return false;
     }
@@ -739,8 +764,11 @@
     global.addEventListener('online', onlineHandler);
 
     async function initiateStk() {
+      if (isSendingStk) return;
+      isSendingStk = true;
       if (activePoll) { clearInterval(activePoll); activePoll = null; }
       showWaiting();
+      setBusy(checkBtn, true, 'Sending STK Prompt...');
       if (cancelBtn) cancelBtn.onclick = function () { closeAll(false); };
       if (checkBtn) checkBtn.onclick = function () { checkOnce(true); };
 
@@ -762,6 +790,9 @@
           if (typeof opts.onPaid === 'function') opts.onPaid(Object.assign({}, data, { paid: true, verifiedPhone: currentPhone }));
           return;
         }
+        isSendingStk = false; setBusy(checkBtn, false);
+        setSteps('is-done', 'is-active', '');
+        if (titleEl) titleEl.textContent = 'Waiting for M-Pesa PIN';
         if (msgEl) msgEl.textContent = 'Prompt sent to ' + currentPhone + '! Check your phone screen and enter your M-Pesa PIN.';
 
         let tries = 0;
@@ -775,6 +806,8 @@
         }, 3000);
       } catch (_) {
         showScenarioError('NETWORK_ERROR', 'Could not reach Sweet Haven payment gateway.');
+      } finally {
+        isSendingStk = false; setBusy(checkBtn, false);
       }
     }
 

@@ -439,8 +439,9 @@ function applyModalPromo() {
 }
 
 function updateTotal() {
-    const submitBtn = document.querySelector('#orderModal button[onclick*="submitOrder"]');
+    const submitBtn = document.getElementById('ordSubmitBtn') || document.querySelector('#orderModal button[onclick*="submitOrder"]');
     const calc = computeCurrentOrderTotal();
+    if (submitBtn && !submitBtn.disabled) submitBtn.textContent = calc.total > 0 ? ('Pay KSh ' + calc.total.toLocaleString() + ' with M-Pesa') : 'Request Custom Quote';
     const row = document.getElementById('modalDiscountRow');
     const lbl = document.getElementById('modalDiscountLabel');
     const val = document.getElementById('modalDiscountValue');
@@ -487,6 +488,8 @@ function updateTotal() {
 let isSubmittingOrder = false;
 async function submitOrder() {
     if (isSubmittingOrder) return;
+    const submitBtn = document.getElementById('ordSubmitBtn') || document.querySelector('#orderModal button[onclick*="submitOrder"]');
+    const name = document.getElementById('modalName') ? document.getElementById('modalName').value.trim() : '';
     const qty = parseInt(document.getElementById('modalQuantity').value, 10) || 1;
     const phone = document.getElementById('modalPhone').value.trim();
     const orderType = document.querySelector('input[name="orderType"]:checked').value;
@@ -496,6 +499,7 @@ async function submitOrder() {
     const prefix = currentProduct.kind === 'merch' ? 'SHM-' : 'SH-';
     const receiptId = prefix + Math.floor(1000 + Math.random() * 9000);
 
+    if (document.getElementById('modalName') && name.length < 2) { SweetHavenNotify.inline('orderInlineErr','Step 1: Enter your full name for your receipt & delivery.','error','#modalName'); return; }
     if (phone.replace(/\D/g, '').length < 9) { SweetHavenNotify.inline('orderInlineErr','Please enter a valid Kenyan M-Pesa phone number.','error','#orderModal input[type=tel]'); return; }
     if (orderType === 'Delivery' && destination === '') { SweetHavenNotify.inline('orderInlineErr','Please enter your delivery destination.','error','#orderModal input[type=text]'); return; }
     if (currentProduct.flavors.length > 0 && !currentFlavor) { SweetHavenNotify.inline('orderInlineErr','Please choose your favorite flavor.','warning'); return; }
@@ -508,6 +512,7 @@ async function submitOrder() {
     const orderRecord = {
         id: receiptId,
         kind: currentProduct.kind || 'order',
+        name,
         productId: currentProduct.id || '',
         phone,
         item: currentProduct.name,
@@ -542,7 +547,7 @@ async function submitOrder() {
         });
         const srv = await res.json().catch(() => ({}));
         if (!res.ok) {
-            SweetHavenNotify.inline('orderInlineErr',srv.error || 'Could not start checkout right now. Please try again.','error');
+            SweetHavenNotify.inline('orderInlineErr','Step 1 failed (' + (srv.errorCode || 'ORDER_ERROR') + '): ' + (srv.error || 'Could not save order. Please try again.'),'error');
             return;
         }
         if (srv.id) orderRecord.id = srv.id;
@@ -557,7 +562,7 @@ async function submitOrder() {
     } finally {
         isSubmittingOrder = false;
         if (submitBtn) {
-            submitBtn.textContent = submitBtn.dataset.origText || 'Complete Order & Pay';
+            submitBtn.textContent = submitBtn.dataset.origText || ('Pay KSh ' + Number(total || 0).toLocaleString() + ' with M-Pesa');
             submitBtn.classList.remove('sh-btn-busy');
             submitBtn.disabled = false;
         }
@@ -667,6 +672,7 @@ function renderVerifiedOrderSummary(finalRecord) {
     summaryEl.innerHTML =
         '<div class="sh-ty-receipt-box">'
         + '<div class="sh-ty-row"><span>Order Ref</span><strong>' + escapeHtml(orderId) + '</strong></div>'
+        + (finalRecord.name ? '<div class="sh-ty-row"><span>Customer</span><strong>' + escapeHtml(finalRecord.name) + '</strong></div>' : '')
         + (finalRecord.mpesaReceipt ? '<div class="sh-ty-row"><span>M-Pesa Ref</span><strong>' + escapeHtml(finalRecord.mpesaReceipt) + '</strong></div>' : '')
         + '<div class="sh-ty-row"><span>Treat</span><strong>' + escapeHtml(finalRecord.item) + (finalRecord.flavor ? ' (' + escapeHtml(finalRecord.flavor) + ')' : '') + ' &times; ' + finalRecord.qty + '</strong></div>'
         + '<div class="sh-ty-row"><span>Total Paid</span><strong>KSh ' + Number(finalRecord.total || 0).toLocaleString() + '</strong></div>'

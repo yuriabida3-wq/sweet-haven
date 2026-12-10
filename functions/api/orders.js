@@ -165,6 +165,7 @@ export async function onRequestPost(context) {
     record = {
       id,
       kind,
+      name: cleanText(body.name, 80),
       productId,
       phone,
       item,
@@ -192,11 +193,16 @@ export async function onRequestPost(context) {
   }
 
   // Unpaid checkout session only (24h expiry). Indexed into active orders ONLY after PayHero verifies M-Pesa payment.
-  await env.DB.put('id:' + id, JSON.stringify(record), { expirationTtl: 86400 });
+  try {
+    await env.DB.put('id:' + id, JSON.stringify(record), { expirationTtl: 86400 });
+  } catch (_) {
+    return json({ error: 'Database could not save your order draft. No payment was sent. Please try again.', errorCode: 'DB_WRITE_FAILED' }, 503);
+  }
 
   return json({
     ok: true,
     id: record.id,
+    name: record.name || '',
     subtotal: record.subtotal,
     discountAmount: record.discountAmount || 0,
     discountLabel: record.discountLabel || '',

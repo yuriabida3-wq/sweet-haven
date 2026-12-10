@@ -26,7 +26,10 @@ export async function onRequestPost({ request, env }) {
   if (!orderId) return json({ error: 'Missing order or booking reference.', errorCode: 'BAD_REQUEST' }, 400);
   if (!phone) return json({ error: 'Please enter a valid Safaricom Kenyan M-Pesa number (e.g. 0712345678).', errorCode: 'INVALID_NUMBER' }, 400);
 
-  const raw = await env.DB.get('id:' + orderId);
+  let raw;
+  try { raw = await env.DB.get('id:' + orderId); } catch (_) {
+    return json({ error: 'Database error loading your order. No M-Pesa prompt was sent.', errorCode: 'DB_READ_FAILED' }, 503);
+  }
   if (!raw) return json({ error: 'Your checkout session expired. Please submit your details again.', errorCode: 'SESSION_EXPIRED' }, 404);
   const record = safeJsonParse(raw); if (!record) return json({ error: 'Checkout record corrupted. Please re-submit.', errorCode: 'SESSION_EXPIRED' }, 404);
 
@@ -110,7 +113,11 @@ export async function onRequestPost({ request, env }) {
   delete record.lastErrorCode;
   delete record.lastPaymentNote;
 
-  await env.DB.put('id:' + orderId, JSON.stringify(record), { expirationTtl: 86400 });
+  try {
+    await env.DB.put('id:' + orderId, JSON.stringify(record), { expirationTtl: 86400 });
+  } catch (_) {
+    return json({ error: 'M-Pesa prompt sent, but database failed to save the tracking reference. Complete PIN only if prompted, then tap Verify Status.', errorCode: 'DB_WRITE_FAILED', stkSent: true, payheroRef }, 503);
+  }
 
   return json({
     ok: true,

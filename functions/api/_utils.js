@@ -76,6 +76,12 @@ export function getPayheroAuth(env) {
     return '';
 }
 
+export function parseResultCode(val) {
+  if (val === undefined || val === null || String(val).trim() === '') return null;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : null;
+}
+
 export function classifyPayheroFailure(resultCode, statusStr, descStr) {
     const rc = (resultCode !== undefined && resultCode !== null && resultCode !== '') ? Number(resultCode) : null;
     const st = String(statusStr || '').toLowerCase();
@@ -239,12 +245,17 @@ export async function promotePaidRecordOnce(env, record, mpesaReceipt, requestUr
 
     await deductStockOnce(env, record, requestUrl);
 
-    if (!record.indexedAt) {
-        record.indexedAt = record.paidAt;
-        const revTs = String(9999999999999 - Date.now()).padStart(13, '0');
-        await env.DB.put('rec:' + revTs + ':' + record.id, record.id);
+    try {
+        if (!record.indexedAt) {
+            const revTs = String(9999999999999 - Date.now()).padStart(13, '0');
+            await env.DB.put('rec:' + revTs + ':' + record.id, record.id);
+            record.indexedAt = record.paidAt;
+        }
+        await env.DB.put('id:' + record.id, JSON.stringify(record));
+    } catch (_) {
+        const err = new Error('Database could not record confirmed payment.');
+        err.code = 'DB_WRITE_FAILED';
+        throw err;
     }
-
-    await env.DB.put('id:' + record.id, JSON.stringify(record));
     return record;
 }

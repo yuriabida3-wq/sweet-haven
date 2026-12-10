@@ -487,7 +487,7 @@ async function submitBooking() {
     });
     const srv = await res.json().catch(function () { return {}; });
     if (!res.ok) {
-      SweetHavenNotify.inline('bookingInlineErr',srv.error || 'Could not submit booking. Please check your details.','error');
+      SweetHavenNotify.inline('bookingInlineErr','Step 1 failed (' + (srv.errorCode || 'BOOKING_ERROR') + '): ' + (srv.error || 'Could not submit booking. Please check your details.'),'error');
       return;
     }
     if (srv.id) record.id = srv.id;
