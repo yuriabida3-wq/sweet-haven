@@ -12,10 +12,16 @@ export async function onRequestGet(context) {
     if (!session) return json({ error: 'Unauthorized.' }, 401);
 
     const list = await env.DB.list({ prefix: 'rec:', limit: 250 });
-    const ids = await Promise.all(list.keys.map(k => env.DB.get(k.name)));
-    const records = (await Promise.all(ids.filter(Boolean).map(id => env.DB.get('id:' + id))))
-        .filter(Boolean)
-        .map(raw => safeJsonParse(raw)).filter(Boolean);
+    const rawIds = await Promise.all(list.keys.map(k => env.DB.get(k.name)));
+    const seen = new Set(), uniqIds = [], dupKeys = [];
+    rawIds.forEach((id, i) => {
+        if (!id) return;
+        if (seen.has(id)) dupKeys.push(list.keys[i].name);
+        else { seen.add(id); uniqIds.push(id); }
+    });
+    if (dupKeys.length) await Promise.all(dupKeys.map(k => env.DB.delete(k).catch(() => {})));
+    const records = (await Promise.all(uniqIds.map(id => env.DB.get('id:' + id))))
+        .filter(Boolean).map(raw => safeJsonParse(raw)).filter(Boolean);
 
     const verifiedRecords = records.filter(r => Boolean(r.paymentVerified) || ['Paid', 'Deposit Paid', 'Confirmed', 'Completed'].includes(r.status));
     return json({

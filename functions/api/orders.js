@@ -35,6 +35,21 @@ export async function onRequestPost(context) {
   const bc = settings.bookingConfig;
   const sc = settings.salesConfig;
 
+  const idemKey = cleanText(body.idempotencyKey, 64).replace(/[^A-Za-z0-9_-]/g, '');
+  if (idemKey.length >= 8) {
+    const prevId = await env.DB.get('idem:' + idemKey).catch(() => null);
+    if (prevId) {
+      const prevRaw = await env.DB.get('id:' + prevId).catch(() => null);
+      if (prevRaw) {
+        try {
+          const prev = JSON.parse(prevRaw);
+          if (prev && !prev.paymentVerified) {
+            return json({ ok: true, id: prev.id, name: prev.name || '', subtotal: prev.subtotal, discountAmount: prev.discountAmount || 0, discountLabel: prev.discountLabel || '', freeDelivery: Boolean(prev.freeDelivery), deposit: prev.deposit, balance: prev.balance, total: prev.total, status: prev.status, paymentVerified: false, createdAt: prev.createdAt }, 200);
+          }
+        } catch (_) {}
+      }
+    }
+  }
   const prefix = kind === 'booking' ? 'SHB-' : (kind === 'merch' ? 'SHM-' : 'SH-');
   const id = secureRefId(prefix, 6);
   const nowIso = new Date().toISOString();
@@ -195,6 +210,7 @@ export async function onRequestPost(context) {
   // Unpaid checkout session only (24h expiry). Indexed into active orders ONLY after PayHero verifies M-Pesa payment.
   try {
     await env.DB.put('id:' + id, JSON.stringify(record), { expirationTtl: 86400 });
+    if (idemKey.length >= 8) await env.DB.put('idem:' + idemKey, id, { expirationTtl: 600 }).catch(() => {});
   } catch (_) {
     return json({ error: 'Database could not save your order draft. No payment was sent. Please try again.', errorCode: 'DB_WRITE_FAILED' }, 503);
   }

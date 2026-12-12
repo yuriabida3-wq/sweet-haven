@@ -588,7 +588,8 @@ async function startBookingMpesaWaiting(bookingId, phone, depositAmount, fullRec
       });
       try {
         const bookings = JSON.parse(localStorage.getItem('sweetHavenBookings') || '[]');
-        bookings.push(finalRecord);
+        const exBk = bookings.findIndex(x => x && x.id === finalRecord.id);
+        if (exBk >= 0) bookings[exBk] = finalRecord; else bookings.push(finalRecord);
         localStorage.setItem('sweetHavenBookings', JSON.stringify(bookings));
       } catch (_) {}
       if (window.SweetHavenReceipt) window.SweetHavenReceipt.save(finalRecord);

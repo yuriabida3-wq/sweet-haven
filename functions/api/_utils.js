@@ -246,8 +246,11 @@ export async function promotePaidRecordOnce(env, record, mpesaReceipt, requestUr
     await deductStockOnce(env, record, requestUrl);
 
     try {
+        const latest = safeJsonParse(await env.DB.get('id:' + record.id).catch(() => null));
+        if (latest && latest.indexedAt) record.indexedAt = latest.indexedAt;
         if (!record.indexedAt) {
-            const revTs = String(9999999999999 - Date.now()).padStart(13, '0');
+            const tsMs = Date.parse(record.createdAt || record.paidAt) || Date.now();
+            const revTs = String(9999999999999 - tsMs).padStart(13, '0');
             await env.DB.put('rec:' + revTs + ':' + record.id, record.id);
             record.indexedAt = record.paidAt;
         }

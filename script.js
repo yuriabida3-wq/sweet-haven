@@ -238,7 +238,7 @@ function openOrderModalById(id, kind) {
     });
 }
 
-function openOrderModal(productName, price, flavors, meta) { if(window.SweetHavenNotify)SweetHavenNotify.clearInline('orderInlineErr');
+function openOrderModal(productName, price, flavors, meta) { currentOrderIdemKey = 'ord_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8); if(window.SweetHavenNotify)SweetHavenNotify.clearInline('orderInlineErr');
     const info = meta || {};
     const hasStock = info.stock !== undefined && info.stock !== null && info.stock !== '';
     currentProduct = {
@@ -486,6 +486,7 @@ function updateTotal() {
 }
 
 let isSubmittingOrder = false;
+let currentOrderIdemKey = '';
 async function submitOrder() {
     if (isSubmittingOrder) return;
     const submitBtn = document.getElementById('ordSubmitBtn') || document.querySelector('#orderModal button[onclick*="submitOrder"]');
@@ -526,6 +527,7 @@ async function submitOrder() {
         qty,
         type: orderType,
         destination,
+        idempotencyKey: (currentOrderIdemKey || 'ord_' + Date.now().toString(36)) + '_' + qty + '_' + phone.replace(/\D/g, '').slice(-9) + '_' + total,
         total,
         paymentVerified: false,
         status: 'Awaiting Payment',
@@ -709,8 +711,10 @@ async function startMpesaWaitingFlow(orderId, phone, amount, baseRecord) {
                 mpesaReceipt: sd.mpesaReceipt || ''
             });
             try {
+                currentOrderIdemKey = '';
                 const orders = JSON.parse(localStorage.getItem('sweetHavenOrders') || '[]');
-                orders.push(finalRecord);
+                const ex = orders.findIndex(x => x && x.id === finalRecord.id);
+                if (ex >= 0) orders[ex] = finalRecord; else orders.push(finalRecord);
                 localStorage.setItem('sweetHavenOrders', JSON.stringify(orders));
             } catch (_) {}
             if (window.SweetHavenReceipt) window.SweetHavenReceipt.save(finalRecord);
