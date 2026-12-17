@@ -37,3 +37,18 @@
 
 /receipt.js
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/manifest-admin.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: public, max-age=600
+
+/sw-admin.js
+  Content-Type: application/javascript; charset=utf-8
+  Cache-Control: no-cache
+
+/pwa-admin.js
+  Content-Type: application/javascript; charset=utf-8
+  Cache-Control: public, max-age=600
+
+/icons/*
+  Cache-Control: public, max-age=604800

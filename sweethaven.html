@@ -12,6 +12,14 @@
     <link rel="preload" as="style" href="style.css?v=20261211a">
     <script src="promo-engine.js?v=20261211a" defer></script>
     <link rel="stylesheet" href="style.css?v=20261211a">
+    <!-- Admin-only PWA -->
+    <link rel="manifest" href="/manifest-admin.webmanifest">
+    <meta name="theme-color" content="#d81b60">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="SH Admin">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="apple-touch-icon" href="/icons/admin-180.png">
 </head>
 <body>
     <button type="button" id="adminHamburgerBtn" class="sh-hamburger-float" onclick="toggleAdminDrawer(true)" aria-label="Open Admin Menu" title="Controls">
@@ -46,6 +54,9 @@
             <a href="index.html">View Storefront</a>
             <a href="booking.html">View Booking Page</a>
             <a href="track.html">Track Order Page</a>
+            <div class="sh-drawer-section-lbl">Install</div>
+            <button type="button" id="adminInstallBtn" style="width:100%;padding:12px 16px;border:none;border-radius:14px;background:linear-gradient(135deg,#ff6fa5,#d81b60);color:#fff;font-weight:700;cursor:pointer;font-family:inherit;font-size:0.95rem;" onclick="__shInstallClick()">📲 Install App</button>
+            <div id="adminInstallHint" style="display:none;font-size:0.78rem;color:#ad1457;font-family:inherit;padding:6px 10px;line-height:1.4;">Open the <b>Share</b> menu → <b>Add to Home Screen</b>.</div>
         </div>
         <div id="adminDrawerFoot" class="sh-drawer-foot" style="display:none;">
             <button type="button" id="logoutBtn" onclick="toggleAdminDrawer(false); logoutOwner();" class="btn" style="width:100%;background:#e53935;color:#fff;">Logout</button>
@@ -2167,5 +2178,41 @@ promosObserver.observe(document.documentElement, { childList: true, subtree: tru
 mountPromosAndBookingTab();
 
 </script>
+<script>
+(function () {
+  window.__shInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    console.log('[sh-install] beforeinstallprompt captured');
+    e.preventDefault();
+    window.__shInstallPrompt = e;
+  });
+  window.addEventListener('appinstalled', function () {
+    var b = document.getElementById('adminInstallBtn');
+    if (b) b.style.display = 'none';
+  });
+  window.__shInstallClick = function () {
+    console.log('[sh-install] click. prompt=', !!window.__shInstallPrompt);
+    if (window.__shInstallPrompt) {
+      try {
+        window.__shInstallPrompt.prompt();
+        window.__shInstallPrompt.userChoice.then(function (r) {
+          console.log('[sh-install] outcome', r.outcome);
+          window.__shInstallPrompt = null;
+          if (r.outcome === 'accepted') {
+            var b = document.getElementById('adminInstallBtn');
+            if (b) b.style.display = 'none';
+          }
+        });
+      } catch (err) {
+        console.error('[sh-install] prompt error', err);
+        alert('Prompt error: ' + err.message);
+      }
+    } else {
+      alert('Install not available yet.\n\nAndroid Chrome: menu (3 dots) -> Install app\nDesktop Chrome: install icon in address bar\n\nNeeds HTTPS or localhost.');
+    }
+  };
+})();
+</script>
+<script src="/pwa-admin.js" defer></script>
 </body>
 </html>
