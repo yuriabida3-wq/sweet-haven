@@ -1,18 +1,18 @@
 {
-  "id": "/sweethaven.html",
+  "id": "/sweethaven",
   "name": "Sweet Haven Admin",
   "short_name": "SH Admin",
   "description": "Sweet Haven Owner Control Center",
-  "start_url": "/sweethaven.html",
-  "scope": "/sweethaven.html",
+  "start_url": "/sweethaven",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#fff5f8",
   "theme_color": "#d81b60",
   "prefer_related_applications": false,
   "icons": [
-    { "src": "/icons/admin-192.png",          "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/admin-512.png",          "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/admin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icons/admin-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
     { "src": "/icons/admin-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
