@@ -2215,5 +2215,24 @@ mountPromosAndBookingTab();
 })();
 </script>
 <script src="/pwa-admin.js" defer></script>
+<script data-sh-ios-hint>
+(function(){
+  var ua = navigator.userAgent || '';
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!isIOS) return;
+  function apply(){
+    var btn = document.getElementById('adminInstallBtn');
+    var hint = document.getElementById('adminInstallHint');
+    if (btn) btn.style.display = 'none';
+    if (hint && navigator.standalone !== true) hint.style.display = 'block';
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', apply);
+  } else {
+    apply();
+  }
+  window.__shInstallClick = function(){ apply(); };
+})();
+</script>
 </body>
 </html>
